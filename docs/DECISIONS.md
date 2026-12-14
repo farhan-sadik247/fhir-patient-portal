@@ -45,3 +45,8 @@ Format: **Context → Decision → Consequences**
 **Context:** Project is open source and meant for a portfolio. Reference projects include AGPL ones (Ghostfolio, Twenty, Immich).
 **Decision:** License this project MIT. AGPL projects may be read for ideas, but no code is copied from them.
 **Consequences:** Anyone (including employers) can reuse this code freely.
+
+## ADR-009: Keep NestJS 12 defaults (Vitest, oxlint, ESM); no Observe/Mau
+**Context:** `nest new` on NestJS 12 creates an ESM project that uses Vitest for tests and oxlint for linting, while earlier plans said Jest and ESLint. It also wires in NestJS Observe (hosted monitoring), adds `@nestjs/mau` (hosted deployment) and writes AI-agent files (`AGENTS.md`, skills).
+**Decision:** Keep Vitest, oxlint, Prettier and ESM as generated. Remove Observe, Mau, the `deploy` script and the generated agent files.
+**Consequences:** We follow the framework's defaults and current docs. Relative imports end in `.js`; mocks use `vi.fn()`. Monitoring and deployment stay deliberate choices for Phase 7. npm 10 crashes when it resolves this dependency tree from scratch (an arborist peer-deps bug); the first install used npm 11, and npm 10 installs fine from the lockfile.

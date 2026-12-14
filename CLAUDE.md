@@ -19,12 +19,14 @@ This is a learning project. When working here:
 - **Point to the docs.** Link the relevant section of docs.nestjs.com or hl7.org/fhir/R4 when introducing something.
 - **No magic.** Avoid clever abstractions and code generators beyond the Nest CLI. Readable code beats short code.
 - After finishing a step, update the checklist in `docs/ROADMAP.md` and add a line to `docs/LEARNING_LOG.md` if a new concept was introduced.
+- Write the full lesson (terms, concept, code walkthrough, revision boxes, exercise, check-yourself questions) to `docs/lessons/NN-topic.md` and add it to `docs/lessons/README.md`.
+- At the end of a session, update `HANDOFF.md` (state, uncommitted work, next step).
 
 ## Stack
 
 | Part | Tech |
 |---|---|
-| Main API | NestJS (TypeScript), Node.js LTS |
+| Main API | NestJS 12 (TypeScript, ESM), Node.js LTS; Vitest + oxlint + Prettier (see ADR-009) |
 | Database | PostgreSQL + Prisma |
 | FHIR types | `@medplum/fhirtypes` (types only, no Medplum server) |
 | Auth | JWT via `@nestjs/jwt` + Passport, role-based guards |
@@ -56,7 +58,7 @@ docker compose up -d postgres redis
 
 # API (apps/api)
 npm run start:dev          # dev server on :3001
-npm run test               # unit tests (Jest)
+npm run test               # unit tests (Vitest)
 npm run test:e2e           # e2e tests
 npx prisma migrate dev     # create/apply migration
 npx prisma studio          # inspect DB
@@ -78,7 +80,8 @@ pytest
 - **IDs:** server-assigned UUIDs. Every resource gets `meta.versionId` and `meta.lastUpdated`.
 - **One Nest module per FHIR resource:** `patient/`, `practitioner/`, `appointment/`, `encounter/`, `medication-request/`, `observation/`. Each has controller, service and DTOs, plus a mapper between Prisma rows and FHIR JSON.
 - **Naming:** files in kebab-case (`medication-request.service.ts`), classes in PascalCase.
-- **Tests:** every service gets a unit test; every controller gets at least one e2e test.
+- **Tests:** every service gets a unit test; every controller gets at least one e2e test. Vitest: use `vi.fn()`, not `jest.fn()`.
+- **ESM:** relative imports end in `.js` (`./app.service.js`); use `import.meta.dirname`, not `__dirname`.
 - **Commits:** Conventional Commits (`feat(patient): add search by name`).
 - **Secrets:** only in `.env` (never committed). Keep `.env.example` updated.
 

@@ -1,0 +1,18 @@
+# Lesson notes
+
+Full notes for each lesson, written to revise from later (and before interviews). Each lesson has the new terms, the concept, the code with explanations, revision boxes and an exercise.
+
+The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md); this folder has the details.
+
+| # | Lesson | Roadmap step | Main topics |
+|---|---|---|---|
+| 00 | [Stack overview](00-stack-overview.md) | Monorepo folders | What each tool is for, monorepo, `.gitignore`, `.gitkeep` |
+| 01 | [Docker and Docker Compose](01-docker-compose.md) | `docker-compose.yml` | Image, container, port mapping, volume, healthcheck, Redis eviction |
+| 02 | [Your first NestJS project](02-nest-first-project.md) | `nest new api` | Module, controller, provider, DI, bootstrap, testing module, ESM; revision: decorators, async/await, parameter properties, `??` |
+
+## How to revise
+
+1. Read the **New terms** table and try to explain each term out loud before reading the meaning.
+2. Re-read the code walkthrough with the real file open next to it.
+3. Do the exercise again from memory.
+4. Answer the **Check yourself** questions at the end without looking.
