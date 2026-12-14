@@ -1,0 +1,196 @@
+# Data Model
+
+## Storage approach
+
+Each FHIR resource type gets **its own table**. Each table has:
+- a `resource` **JSONB** column holding the full FHIR JSON (the source of truth for responses), and
+- a few **normal indexed columns** copied out of the JSON for searching and access checks (patient id, dates, status).
+
+The mapper keeps the two in sync: on every create/update, it writes the JSON and refreshes the search columns.
+
+Why this approach: see `DECISIONS.md` (ADR-002).
+
+## Prisma schema (starting point)
+
+```prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  PRACTITIONER
+  ADMIN
+}
+
+model User {
+  id             String   @id @default(uuid())
+  email          String   @unique
+  passwordHash   String
+  role           Role
+  patientId      String?  @unique
+  practitionerId String?  @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  patient      Patient?      @relation(fields: [patientId], references: [id])
+  practitioner Practitioner? @relation(fields: [practitionerId], references: [id])
+}
+
+model Patient {
+  id          String   @id @default(uuid())
+  versionId   Int      @default(1)
+  lastUpdated DateTime @updatedAt
+  resource    Json
+  // search columns
+  family      String?
+  given       String?
+  birthDate   DateTime? @db.Date
+  gender      String?
+  active      Boolean  @default(true)
+
+  user         User?
+  appointments Appointment[]
+  encounters   Encounter[]
+  medicationRequests MedicationRequest[]
+  observations Observation[]
+
+  @@index([family])
+  @@index([given])
+}
+
+model Practitioner {
+  id          String   @id @default(uuid())
+  versionId   Int      @default(1)
+  lastUpdated DateTime @updatedAt
+  resource    Json
+  family      String?
+  given       String?
+  active      Boolean  @default(true)
+
+  user         User?
+  appointments Appointment[]
+  encounters   Encounter[]
+  medicationRequests MedicationRequest[]
+}
+
+model Appointment {
+  id             String   @id @default(uuid())
+  versionId      Int      @default(1)
+  lastUpdated    DateTime @updatedAt
+  resource       Json
+  status         String
+  start          DateTime
+  end            DateTime
+  patientId      String
+  practitionerId String
+
+  patient      Patient      @relation(fields: [patientId], references: [id])
+  practitioner Practitioner @relation(fields: [practitionerId], references: [id])
+  encounters   Encounter[]
+
+  @@index([practitionerId, start])
+  @@index([patientId, start])
+}
+
+model Encounter {
+  id             String    @id @default(uuid())
+  versionId      Int       @default(1)
+  lastUpdated    DateTime  @updatedAt
+  resource       Json
+  status         String
+  periodStart    DateTime?
+  patientId      String
+  practitionerId String
+  appointmentId  String?
+
+  patient      Patient      @relation(fields: [patientId], references: [id])
+  practitioner Practitioner @relation(fields: [practitionerId], references: [id])
+  appointment  Appointment? @relation(fields: [appointmentId], references: [id])
+
+  @@index([patientId, periodStart])
+}
+
+model MedicationRequest {
+  id          String   @id @default(uuid())
+  versionId   Int      @default(1)
+  lastUpdated DateTime @updatedAt
+  resource    Json
+  status      String
+  authoredOn  DateTime
+  patientId   String
+  requesterId String
+
+  patient   Patient      @relation(fields: [patientId], references: [id])
+  requester Practitioner @relation(fields: [requesterId], references: [id])
+  doses     DoseReminder[]
+
+  @@index([patientId, status])
+}
+
+model Observation {
+  id            String    @id @default(uuid())
+  versionId     Int       @default(1)
+  lastUpdated   DateTime  @updatedAt
+  resource      Json
+  status        String
+  category      String?
+  code          String?   // primary LOINC code
+  effectiveDate DateTime?
+  patientId     String
+  encounterId   String?
+  uploadJobId   String?
+
+  patient   Patient    @relation(fields: [patientId], references: [id])
+  uploadJob UploadJob? @relation(fields: [uploadJobId], references: [id])
+
+  @@index([patientId, code, effectiveDate])
+}
+
+// ---------- Non-FHIR support tables ----------
+
+model DoseReminder {
+  id                  String    @id @default(uuid())
+  medicationRequestId String
+  dueAt               DateTime
+  sentAt              DateTime?
+
+  medicationRequest MedicationRequest @relation(fields: [medicationRequestId], references: [id])
+
+  @@index([dueAt, sentAt])
+}
+
+enum UploadStatus {
+  PENDING
+  PROCESSING
+  NEEDS_REVIEW
+  CONFIRMED
+  FAILED
+}
+
+model UploadJob {
+  id           String       @id @default(uuid())
+  patientId    String
+  filePath     String
+  mimeType     String
+  status       UploadStatus @default(PENDING)
+  error        String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  observations Observation[]
+}
+```
+
+## Notes
+
+- **Versioning:** increment `versionId` in the service on every update and write it into `resource.meta.versionId`. Full history (`_history`) is out of scope.
+- **Search on `name`:** query `family` and `given` columns with `contains` + `mode: 'insensitive'`.
+- **Dates:** store UTC. The frontend shows Asia/Dhaka time.
+- **Seed data:** `prisma/seed.ts` creates 1 admin, 3 practitioners, 10 patients, appointments across the next 2 weeks, and some past encounters with prescriptions and lab results. Use fake names only.
+- **Later option:** a single generic `Resource` table (type + JSONB) is how real FHIR servers often work. Revisit this after the MVP as a learning exercise.

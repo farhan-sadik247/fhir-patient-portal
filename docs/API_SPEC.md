@@ -1,0 +1,112 @@
+# API Spec
+
+Base URL (local): `http://localhost:3001`
+Swagger UI: `http://localhost:3001/docs`
+Auth: `Authorization: Bearer <jwt>` on all routes except register/login/health.
+
+Roles: **P** = patient, **D** = practitioner (doctor), **A** = admin. "Own" means the resource belongs to the logged-in patient.
+
+## Auth and account (`/api`)
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | public | Register a patient. Body: email, password, given, family, gender, birthDate. Creates User + Patient. |
+| POST | `/api/auth/login` | public | Returns `{ accessToken, user: { id, role, patientId?, practitionerId? } }` |
+| GET | `/api/auth/me` | P D A | Current user + linked FHIR resource id |
+| POST | `/api/admin/practitioners` | A | Create practitioner account (User + Practitioner) |
+| GET | `/api/health` | public | `{ status: "ok" }` |
+
+## FHIR (`/fhir`)
+
+### Patient
+| Method | Path | Who |
+|---|---|---|
+| GET | `/fhir/Patient/:id` | P (own), D (has appointment with), A |
+| GET | `/fhir/Patient?name=&birthdate=&gender=` | D (limited to own patients), A |
+| PUT | `/fhir/Patient/:id` | P (own), A |
+
+### Practitioner
+| Method | Path | Who |
+|---|---|---|
+| GET | `/fhir/Practitioner/:id` | P D A |
+| GET | `/fhir/Practitioner?name=&active=` | P D A |
+| PUT | `/fhir/Practitioner/:id` | D (own), A |
+
+### Appointment
+| Method | Path | Who |
+|---|---|---|
+| POST | `/fhir/Appointment` | P (for self), A |
+| GET | `/fhir/Appointment/:id` | participants, A |
+| GET | `/fhir/Appointment?patient=&practitioner=&date=&status=` | P (own only), D (own only), A |
+| PUT | `/fhir/Appointment/:id` | P (cancel own), D (status changes on own), A |
+
+Extra (non-FHIR helper):
+| GET | `/api/practitioners/:id/slots?date=2026-12-20` | P D A | Free 20-minute slots for a day (09:00–17:00 Asia/Dhaka) |
+
+### Encounter
+| Method | Path | Who |
+|---|---|---|
+| POST | `/fhir/Encounter` | D, A |
+| GET | `/fhir/Encounter/:id` | P (own), D (own), A |
+| GET | `/fhir/Encounter?patient=&date=&status=` | P (own), D, A |
+| PUT | `/fhir/Encounter/:id` | D (own), A |
+
+### MedicationRequest
+| Method | Path | Who |
+|---|---|---|
+| POST | `/fhir/MedicationRequest` | D, A |
+| GET | `/fhir/MedicationRequest/:id` | P (own), D, A |
+| GET | `/fhir/MedicationRequest?patient=&status=` | P (own), D, A |
+| PUT | `/fhir/MedicationRequest/:id` | D (requester), A |
+
+### Observation
+| Method | Path | Who |
+|---|---|---|
+| POST | `/fhir/Observation` | D, A |
+| GET | `/fhir/Observation/:id` | P (own), D, A |
+| GET | `/fhir/Observation?patient=&category=&code=&date=&status=` | P (own), D, A |
+| PUT | `/fhir/Observation/:id` | D, A; P only to change own `preliminary` → `final` (confirm upload) |
+
+## Uploads and insights (`/api`), Phase 5+
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| POST | `/api/uploads/lab-report` | P | multipart file (pdf, jpg, png, max 5 MB). Returns `UploadJob`. |
+| GET | `/api/uploads/:id` | P (own) | Job status + linked preliminary Observations |
+| POST | `/api/uploads/:id/confirm` | P (own) | Marks selected Observations `final` |
+| GET | `/api/insights/trends?code=1558-6` | P (own), D | Trend summary from FastAPI |
+
+## Response examples
+
+Create appointment:
+```http
+POST /fhir/Appointment
+Content-Type: application/fhir+json
+
+{
+  "resourceType": "Appointment",
+  "status": "booked",
+  "start": "2026-12-20T04:00:00Z",
+  "end": "2026-12-20T04:20:00Z",
+  "participant": [
+    { "actor": { "reference": "Patient/<id>" }, "status": "accepted" },
+    { "actor": { "reference": "Practitioner/<id>" }, "status": "accepted" }
+  ]
+}
+```
+→ `201 Created`, `Location: /fhir/Appointment/<new-id>`, body = saved resource with `id` and `meta`.
+
+Slot taken:
+→ `409 Conflict` with `OperationOutcome` (`code: "conflict"`).
+
+## Status codes
+
+| Code | When |
+|---|---|
+| 200 | Read, search, update OK |
+| 201 | Created |
+| 400 | Invalid body or search params |
+| 401 | Missing/invalid token |
+| 403 | Logged in but not allowed |
+| 404 | Resource not found (also used when a patient asks for another patient's data, to avoid leaking existence) |
+| 409 | Conflict (slot taken, version mismatch) |

@@ -1,0 +1,47 @@
+# Architecture Decision Records
+
+Short records of important decisions. Add a new one whenever a choice is made that someone might later ask "why?" about.
+
+Format: **Context → Decision → Consequences**
+
+---
+
+## ADR-001: NestJS as the main API
+**Context:** Goal is to learn a structured Node.js backend framework. Developer already knows Angular.
+**Decision:** NestJS for the main API.
+**Consequences:** Angular-like modules and DI make it faster to learn. More boilerplate than Express, accepted for the learning value.
+
+## ADR-002: One table per resource with JSONB + search columns
+**Context:** FHIR resources are nested JSON. Real FHIR servers often use one generic table. Fully normalizing every field would be a lot of work.
+**Decision:** Each resource type has its own Prisma model with a `resource` JSONB column (source of truth) plus indexed columns for search and access checks.
+**Consequences:** Simple Prisma relations and clear Nest modules per resource. Search columns must be kept in sync by the mapper. Adding a new search param can mean a migration.
+
+## ADR-003: Support a FHIR subset, not full compliance
+**Context:** A complete FHIR server is a multi-year team effort.
+**Decision:** Support 6 resources, read/search/create/update, a few search params each, `OperationOutcome` errors and `Bundle` search results.
+**Consequences:** Achievable scope. The API is FHIR-shaped and understandable by FHIR developers, but not certified.
+
+## ADR-004: `@medplum/fhirtypes` for TypeScript types
+**Context:** Writing FHIR R4 types by hand is slow and error-prone.
+**Decision:** Use Medplum's type package (Apache 2.0). Types only, no Medplum server.
+**Consequences:** Correct types for free. One extra dependency.
+
+## ADR-005: FastAPI as a stateless sidecar
+**Context:** Lab report parsing and data insights fit Python better. Running two frameworks on the same endpoints would split effort.
+**Decision:** FastAPI service with no database, called only by NestJS through a queue processor, protected by an API key.
+**Consequences:** Clear ownership (NestJS owns data). Adds a service to run and deploy. Added only in Phase 5.
+
+## ADR-006: BullMQ on Redis for background work
+**Context:** Reminders and lab report parsing should not block API requests.
+**Decision:** BullMQ queues via `@nestjs/bullmq`, cron via `@nestjs/schedule`.
+**Consequences:** Needs Redis locally and in production. Can be swapped for AWS SQS later when learning AWS.
+
+## ADR-007: No delete for clinical resources
+**Context:** Clinical records should not disappear.
+**Decision:** No DELETE endpoints. Use status values (`cancelled`, `stopped`, `entered-in-error` later).
+**Consequences:** Data stays auditable. UI must filter by status.
+
+## ADR-008: MIT license, no copying from AGPL projects
+**Context:** Project is open source and meant for a portfolio. Reference projects include AGPL ones (Ghostfolio, Twenty, Immich).
+**Decision:** License this project MIT. AGPL projects may be read for ideas, but no code is copied from them.
+**Consequences:** Anyone (including employers) can reuse this code freely.
