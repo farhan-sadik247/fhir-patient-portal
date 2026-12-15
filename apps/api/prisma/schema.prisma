@@ -1,0 +1,20 @@
+// Prisma schema: describes the database tables (called "models").
+// After changing it: `npx prisma migrate dev --name <what-changed>`.
+// Docs: https://www.prisma.io/docs/orm/prisma-schema/overview
+
+// What code to generate. "prisma-client" (Prisma 7) writes plain TypeScript
+// into src/generated/prisma. That folder is git-ignored: it's rebuilt from
+// this file by `npx prisma generate` (also run after `npm install`).
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+// Which database. The connection URL is not here: the CLI reads it in
+// prisma.config.ts, and the app passes it to the driver adapter in PrismaService.
+datasource db {
+  provider = "postgresql"
+}
+
+// Models (tables) come in Phase 1, starting with Patient.
