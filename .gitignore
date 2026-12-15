@@ -9,6 +9,9 @@ out/
 coverage/
 *.tsbuildinfo
 
+# Prisma Client, generated from prisma/schema.prisma by `npx prisma generate`
+apps/api/src/generated/
+
 # Environment files (secrets). Keep .env.example committed.
 .env
 .env.*
