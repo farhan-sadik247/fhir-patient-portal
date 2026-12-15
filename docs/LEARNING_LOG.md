@@ -15,6 +15,15 @@ Use this to revise before interviews.
 | 2026-12-14 | Bootstrap (`NestFactory`) | | `apps/api/src/main.ts` | `bootstrapApplication()` |
 | 2026-12-14 | Testing module (`Test.createTestingModule`) | | `apps/api/src/app.controller.spec.ts` | `TestBed.configureTestingModule` |
 | 2026-12-14 | ESM (`.js` imports, top-level `await`) | | `apps/api/src/main.ts` | (none) |
+| 2026-12-15 | Environment variables, `.env` vs `.env.example` | | `apps/api/.env.example` | `environment.ts` (but build-time) |
+| 2026-12-15 | Dynamic module (`forRoot()`) | | `apps/api/src/app.module.ts` | `RouterModule.forRoot()` |
+| 2026-12-15 | Global module (`isGlobal: true`) | | `apps/api/src/app.module.ts` | `providedIn: 'root'` |
+| 2026-12-15 | `ConfigService` (typed with `ConfigService<Env, true>`) | | `apps/api/src/main.ts` | (none) |
+| 2026-12-15 | Fail-fast config validation with a Zod schema (`z.infer`) | | `apps/api/src/config/env.schema.ts` | Reactive form `Validators` (but for config) |
+| 2026-12-15 | ORM + Prisma (schema, CLI, generated client) | | `apps/api/prisma/schema.prisma` | Typed API client from codegen |
+| 2026-12-15 | Driver adapter (`@prisma/adapter-pg`) | | `apps/api/src/prisma/prisma.service.ts` | (none) |
+| 2026-12-15 | Lifecycle hooks (`OnModuleInit`, `OnModuleDestroy`) + `enableShutdownHooks()` | | `apps/api/src/prisma/prisma.service.ts`, `main.ts` | `ngOnInit`, `ngOnDestroy` |
+| 2026-12-15 | `@Global()` module + `exports` | | `apps/api/src/prisma/prisma.module.ts` | `providedIn: 'root'` |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Interceptor | | | HTTP interceptors |

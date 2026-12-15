@@ -9,6 +9,8 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 00 | [Stack overview](00-stack-overview.md) | Monorepo folders | What each tool is for, monorepo, `.gitignore`, `.gitkeep` |
 | 01 | [Docker and Docker Compose](01-docker-compose.md) | `docker-compose.yml` | Image, container, port mapping, volume, healthcheck, Redis eviction |
 | 02 | [Your first NestJS project](02-nest-first-project.md) | `nest new api` | Module, controller, provider, DI, bootstrap, testing module, ESM; revision: decorators, async/await, parameter properties, `??` |
+| 03 | [Configuration and env validation](03-config-and-env-validation.md) | `@nestjs/config` with env validation | `.env` / `.env.example`, dynamic module (`forRoot`), global module, `ConfigService`, Zod schema, fail fast; revision: `typeof` in types, `z.infer`, generics, object rest |
+| 04 | [Prisma setup](04-prisma-setup.md) | Prisma init, `PrismaModule` + `PrismaService` | ORM, schema/CLI/client, code generation, driver adapter, lifecycle hooks, `@Global()`, shutdown hooks, npm dist-tags; revision: `postinstall`, `extends`/`implements`/`super`, `try/catch` + `cause`, unit vs e2e |
 
 ## How to revise
 

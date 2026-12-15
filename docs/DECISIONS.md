@@ -50,3 +50,13 @@ Format: **Context → Decision → Consequences**
 **Context:** `nest new` on NestJS 12 creates an ESM project that uses Vitest for tests and oxlint for linting, while earlier plans said Jest and ESLint. It also wires in NestJS Observe (hosted monitoring), adds `@nestjs/mau` (hosted deployment) and writes AI-agent files (`AGENTS.md`, skills).
 **Decision:** Keep Vitest, oxlint, Prettier and ESM as generated. Remove Observe, Mau, the `deploy` script and the generated agent files.
 **Consequences:** We follow the framework's defaults and current docs. Relative imports end in `.js`; mocks use `vi.fn()`. Monitoring and deployment stay deliberate choices for Phase 7. npm 10 crashes when it resolves this dependency tree from scratch (an arborist peer-deps bug); the first install used npm 11, and npm 10 installs fine from the lockfile.
+
+## ADR-010: Zod for env validation, with a custom `validate` function
+**Context:** `@nestjs/config` needs a schema to check environment variables at startup. The Nest docs show Joi; `@nestjs/config` 12 also accepts any Standard Schema library (Zod, ArkType) through `validationSchema`.
+**Decision:** Use Zod 4 and pass our own `validateEnv()` function as `validate`, not `validationSchema`.
+**Consequences:** The `Env` type is inferred from the schema (`z.infer`), so each variable is declared once and `ConfigService<Env, true>` is fully typed. Our own function lets us format the error message and unit-test validation without starting Nest. Zod is also the usual choice on the Next.js side, so the frontend can reuse the same skill.
+
+## ADR-011: Prisma 7.10.1 pinned, `pg` driver adapter, generated client not committed
+**Context:** On 2026-12-15, npm's `latest` tag for `prisma` pointed to `8.0.0-rc.43` (a release candidate) while `@prisma/client` was `7.10.1`, so a plain install would mix major versions. Prisma 7 requires a driver adapter and a `prisma.config.ts`, and `prisma init` also writes AI-agent skill folders and its own `.gitignore`.
+**Decision:** Pin `prisma`, `@prisma/client` and `@prisma/adapter-pg` to exactly `7.10.1`. Connect through `@prisma/adapter-pg`. Generate the client into `src/generated/prisma` (git-ignored, rebuilt by `postinstall`). Remove the agent skill files and nested `.gitignore` that `prisma init` created. `PrismaService` runs `SELECT 1` at startup so the app fails fast when the database is unreachable.
+**Consequences:** Upgrading Prisma is a deliberate change (bump all three together). The app needs Postgres running to start, and e2e tests need it too. The CLI reads `DATABASE_URL` through `prisma.config.ts` (with `dotenv`); the app reads it through `ConfigService`.
