@@ -1,0 +1,18 @@
+# Line endings: store and check out text files with LF on every OS.
+# Overrides Git for Windows' core.autocrlf=true, so Prettier and Docker
+# (Linux) always see LF. See docs/lessons/06-lint-and-format.md.
+* text=auto eol=lf
+
+# Windows-only scripts need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never convert or diff as text (lab-report uploads later).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
