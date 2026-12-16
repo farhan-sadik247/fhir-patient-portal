@@ -28,6 +28,8 @@ Use this to revise before interviews.
 | 2026-12-16 | Route paths (`@Controller('api/health')`, `@Get()`) vs global prefix | | `apps/api/src/health/health.controller.ts` | Route config / Next.js `route.ts` |
 | 2026-12-16 | Built-in HTTP exceptions (`ServiceUnavailableException` → 503) | | `apps/api/src/health/health.controller.ts` | (none; like `new Response(..., { status })`) |
 | 2026-12-16 | `useValue` fake provider in a testing module | | `apps/api/src/health/health.controller.spec.ts` | `{ provide, useValue }` in `TestBed` |
+| 2026-12-16 | Linter vs formatter (oxlint, Prettier, `no-floating-promises`) | | `apps/api/.oxlintrc.json`, `apps/api/.prettierrc` | `ng lint` (angular-eslint) + Prettier |
+| 2026-12-16 | Line endings (CRLF vs LF), `.gitattributes` | | `.gitattributes` | (none) |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Interceptor | | | HTTP interceptors |

@@ -12,6 +12,7 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 03 | [Configuration and env validation](03-config-and-env-validation.md) | `@nestjs/config` with env validation | `.env` / `.env.example`, dynamic module (`forRoot`), global module, `ConfigService`, Zod schema, fail fast; revision: `typeof` in types, `z.infer`, generics, object rest |
 | 04 | [Prisma setup](04-prisma-setup.md) | Prisma init, `PrismaModule` + `PrismaService` | ORM, schema/CLI/client, code generation, driver adapter, lifecycle hooks, `@Global()`, shutdown hooks, npm dist-tags; revision: `postinstall`, `extends`/`implements`/`super`, `try/catch` + `cause`, unit vs e2e |
 | 05 | [Health endpoint](05-health-endpoint.md) | `GET /api/health` | Feature module, route paths vs global prefix, HTTP exceptions (503), service vs controller split, `useValue` fakes in tests; revision: `ReturnType<typeof vi.fn>`, `as unknown as`, `satisfies` |
+| 06 | [Linting, formatting and line endings](06-lint-and-format.md) | oxlint + Prettier | Linter vs formatter, oxlint rules, type-aware linting, Prettier config, `format:check`, CRLF vs LF, `core.autocrlf`, `.gitattributes` |
 
 ## How to revise
 
