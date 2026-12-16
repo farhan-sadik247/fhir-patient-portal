@@ -12,15 +12,11 @@ Why this approach: see `DECISIONS.md` (ADR-002).
 
 ## Prisma schema (starting point)
 
-```prisma
-generator client {
-  provider = "prisma-client-js"
-}
+> **The real schema is [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma).** This page is the plan; models move into the real file one phase at a time. The real file uses **Prisma 7** `generator`/`datasource` blocks (`prisma-client` generator, URL in `prisma.config.ts`), not the Prisma 6 style that tutorials show (see ADR-011).
+>
+> **Done so far:** `Patient` (migration `20261216074615_add_patient`, Lesson 11). Relations to it (User, Appointment, ...) are added when those models arrive.
 
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
+```prisma
 
 enum Role {
   PATIENT
@@ -43,13 +39,13 @@ model User {
 }
 
 model Patient {
-  id          String   @id @default(uuid())
+  id          String   @id @default(uuid()) @db.Uuid   // real Postgres uuid column
   versionId   Int      @default(1)
   lastUpdated DateTime @updatedAt
-  resource    Json
+  resource    Json                                     // jsonb; no id/meta inside (they come from the columns)
   // search columns
-  family      String?
-  given       String?
+  family      String?    // ALL family names, space-separated
+  given       String?    // ALL given names, space-separated ("Rahim Uddin")
   birthDate   DateTime? @db.Date
   gender      String?
   active      Boolean  @default(true)
@@ -60,8 +56,9 @@ model Patient {
   medicationRequests MedicationRequest[]
   observations Observation[]
 
-  @@index([family])
-  @@index([given])
+  @@index([birthDate])
+  // No btree index on family/given: "contains" search (ILIKE '%x%') can't use it.
+  // Later improvement if needed: a pg_trgm (trigram) GIN index.
 }
 
 model Practitioner {

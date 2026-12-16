@@ -17,4 +17,34 @@ datasource db {
   provider = "postgresql"
 }
 
-// Models (tables) come in Phase 1, starting with Patient.
+// ─── FHIR resources ──────────────────────────────────────────────────────────
+// One table per resource type (ADR-002 in docs/DECISIONS.md):
+//   - `resource` holds the full FHIR JSON (JSONB): the source of truth for responses.
+//   - A few fields are COPIED OUT of it into normal columns, so search is plain SQL.
+//     The mapper keeps them in sync on every create/update.
+//   - `id` and `meta` are NOT stored inside `resource`: they come from the
+//     id / versionId / lastUpdated columns and are added on the way out.
+
+// FHIR Patient. https://hl7.org/fhir/R4/patient.html
+model Patient {
+  // Postgres `uuid` column (not text): smaller, and malformed ids are rejected.
+  id          String   @id @default(uuid()) @db.Uuid
+  // meta.versionId: starts at 1, the service adds 1 on every update.
+  versionId   Int      @default(1)
+  // meta.lastUpdated: Prisma sets it on create and on every update.
+  lastUpdated DateTime @updatedAt
+  // Full FHIR Patient JSON. Prisma's `Json` is `jsonb` in PostgreSQL.
+  resource    Json
+
+  // Search columns (copied out of `resource`)
+  family    String? // all family names, space-separated: "Hossain"
+  given     String? // all given names, space-separated: "Rahim Uddin"
+  birthDate DateTime? @db.Date // date only, no time: 1990-05-20
+  gender    String? // male | female | other | unknown
+  active    Boolean   @default(true)
+
+  // Range searches on birthdate (ge/le) can use this index.
+  // No index on family/given: a "contains" search (ILIKE '%hoss%') can't use a
+  // normal index. If that ever gets slow, add a pg_trgm (trigram) index.
+  @@index([birthDate])
+}

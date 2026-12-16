@@ -19,11 +19,11 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 ## Phase 1: Patient module (week 1–2)
 **Learn:** modules, controllers, providers/services, DI, DTOs, `ValidationPipe`, `ParseUUIDPipe`, exception filters, interceptors
 
-- [ ] `@medplum/fhirtypes` installed
-- [ ] `fhir/common`: `buildBundle()`, `buildMeta()`, `parseReference()`
-- [ ] `FhirExceptionFilter` → `OperationOutcome`
-- [ ] `FhirContentTypeInterceptor`
-- [ ] Patient Prisma model + migration
+- [x] `@medplum/fhirtypes` installed
+- [x] `fhir/common`: `buildBundle()`, `buildMeta()`, `parseReference()`
+- [x] `FhirExceptionFilter` → `OperationOutcome`
+- [x] `FhirContentTypeInterceptor`
+- [x] Patient Prisma model + migration
 - [ ] `PatientMapper` (row ↔ FHIR JSON)
 - [ ] `POST /fhir/Patient`, `GET /fhir/Patient/:id`, `PUT /fhir/Patient/:id`
 - [ ] Search: `name`, `family`, `given`, `birthdate`, `gender`, `_count`, `_offset`
@@ -91,4 +91,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 1** (Patient module): Phase 0 is done. Next step: install `@medplum/fhirtypes`.
+**Phase 1** (Patient module): next step: `PatientMapper` (row ↔ FHIR JSON).

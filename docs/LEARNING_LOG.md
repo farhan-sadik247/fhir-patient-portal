@@ -30,10 +30,20 @@ Use this to revise before interviews.
 | 2026-12-16 | `useValue` fake provider in a testing module | | `apps/api/src/health/health.controller.spec.ts` | `{ provide, useValue }` in `TestBed` |
 | 2026-12-16 | Linter vs formatter (oxlint, Prettier, `no-floating-promises`) | | `apps/api/.oxlintrc.json`, `apps/api/.prettierrc` | `ng lint` (angular-eslint) + Prettier |
 | 2026-12-16 | Line endings (CRLF vs LF), `.gitattributes` | | `.gitattributes` | (none) |
+| 2026-12-16 | FHIR resource (`resourceType`, `id`, `meta`), R4 data types (`HumanName`) | | `docs/lessons/07-fhir-resources-and-fhirtypes.md` | (none; like a typed API response model) |
+| 2026-12-16 | Type-only import (`import type`), types-only package as devDependency | | `apps/api/package.json` | `import { Hero } from './hero'` for interfaces |
+| 2026-12-16 | FHIR Bundle (`searchset`, `total`, `link`, `entry`, `fullUrl`) | | `apps/api/src/fhir/common/bundle.ts` | (none; like a paged API response wrapper) |
+| 2026-12-16 | FHIR Reference (`Type/id`) | | `apps/api/src/fhir/common/reference.ts` | (none; like a foreign key in a URL) |
+| 2026-12-16 | Plain function vs Nest provider (no DI needed when there are no dependencies) | | `apps/api/src/fhir/common/` | A pure util function vs an `@Injectable()` service |
+| 2026-12-16 | Exception filter (`@Catch()`, `ArgumentsHost`, `BaseExceptionFilter`, `super.catch`) | | `apps/api/src/fhir/common/fhir-exception.filter.ts` | `ErrorHandler` + `catchError` in an `HttpInterceptor` |
+| 2026-12-16 | Global enhancer via `APP_FILTER` provider (vs `app.useGlobalFilters`) | | `apps/api/src/app.module.ts` | `{ provide: ErrorHandler, useClass: ... }` / `HTTP_INTERCEPTORS` |
+| 2026-12-16 | FHIR OperationOutcome (`issue`: `severity`, `code`, `diagnostics`) | | `apps/api/src/fhir/common/operation-outcome.ts` | (none; like an error response body) |
+| 2026-12-16 | Interceptor (`NestInterceptor`, `ExecutionContext`, `CallHandler`, `next.handle()` + `tap`) | | `apps/api/src/fhir/common/fhir-content-type.interceptor.ts` | `HttpInterceptor` (`next.handle(req).pipe(...)`) |
+| 2026-12-16 | Test-only controller in an e2e testing module | | `apps/api/test/fhir-common.e2e-spec.ts` | A test host component in `TestBed` |
+| 2026-12-16 | Migration (`prisma migrate dev`, SQL files in git, `_prisma_migrations` table) | | `apps/api/prisma/migrations/` | (none; like git history for the database) |
+| 2026-12-16 | JSONB column + copied-out search columns (ADR-002), `@db.Uuid`, `@db.Date`, `@updatedAt`, index | | `apps/api/prisma/schema.prisma` | (none) |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
-| | Interceptor | | | HTTP interceptors |
-| | Exception filter | | | `ErrorHandler` |
 | | Custom decorator | | | |
 | | Cron job | | | |
 | | Queue (BullMQ) | | | |

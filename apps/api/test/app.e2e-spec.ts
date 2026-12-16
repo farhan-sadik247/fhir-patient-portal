@@ -31,6 +31,37 @@ describe('AppController (e2e)', () => {
       .expect({ status: 'ok', database: 'up' });
   });
 
+  // FhirExceptionFilter: unknown FHIR routes answer with an OperationOutcome.
+  it('/fhir/Nope (GET) → 404 OperationOutcome', () => {
+    return request(app.getHttpServer())
+      .get('/fhir/Nope')
+      .expect(404)
+      .expect('Content-Type', /application\/fhir\+json/)
+      .expect({
+        resourceType: 'OperationOutcome',
+        issue: [
+          {
+            severity: 'error',
+            code: 'not-found',
+            diagnostics: 'Cannot GET /fhir/Nope',
+          },
+        ],
+      });
+  });
+
+  // ...but non-FHIR routes keep Nest's default error JSON.
+  it('/api/nope (GET) → Nest default 404', () => {
+    return request(app.getHttpServer())
+      .get('/api/nope')
+      .expect(404)
+      .expect('Content-Type', /application\/json/)
+      .expect({
+        message: 'Cannot GET /api/nope',
+        error: 'Not Found',
+        statusCode: 404,
+      });
+  });
+
   afterEach(async () => {
     await app.close();
   });

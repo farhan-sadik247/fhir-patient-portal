@@ -25,6 +25,7 @@ Format: **Context → Decision → Consequences**
 **Context:** Writing FHIR R4 types by hand is slow and error-prone.
 **Decision:** Use Medplum's type package (Apache 2.0). Types only, no Medplum server.
 **Consequences:** Correct types for free. One extra dependency.
+**Update (2026-12-16, Lesson 07):** Installed `^5.2.20` as a **devDependency** (types are only needed at compile time, like `@types/*`). Always `import type`. Requires Node `^22.18 || >=24.2`. Ignore the Medplum-only types (`AccessPolicy`, `Bot`, `Project`, ...).
 
 ## ADR-005: FastAPI as a stateless sidecar
 **Context:** Lab report parsing and data insights fit Python better. Running two frameworks on the same endpoints would split effort.

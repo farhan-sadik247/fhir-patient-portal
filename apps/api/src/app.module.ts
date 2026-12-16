@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { validateEnv } from './config/env.schema.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { HealthModule } from './health/health.module.js';
+import { FhirExceptionFilter } from './fhir/common/fhir-exception.filter.js';
+import { FhirContentTypeInterceptor } from './fhir/common/fhir-content-type.interceptor.js';
 
 @Module({
   imports: [
@@ -20,6 +23,15 @@ import { HealthModule } from './health/health.module.js';
     HealthModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Global exception filter: errors on /fhir/... become OperationOutcome,
+    // other routes keep Nest's default JSON. Registered as a provider (not with
+    // app.useGlobalFilters in main.ts) so e2e tests, which build the app from
+    // AppModule, get it too.
+    { provide: APP_FILTER, useClass: FhirExceptionFilter },
+    // Global interceptor: successful /fhir/... responses get application/fhir+json.
+    { provide: APP_INTERCEPTOR, useClass: FhirContentTypeInterceptor },
+  ],
 })
 export class AppModule {}
