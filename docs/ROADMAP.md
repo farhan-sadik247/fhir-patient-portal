@@ -91,4 +91,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 1** (Patient module): next step: `POST /fhir/Patient`, `GET /fhir/Patient/:id`, `PUT /fhir/Patient/:id` (start with `PatientService` + `PatientModule`).
+**Phase 1** (Patient module): next step: `POST /fhir/Patient`, `GET /fhir/Patient/:id`, `PUT /fhir/Patient/:id`. `PatientService` + `PatientModule` done (Lesson 13); next: `PatientController` + e2e tests (Lesson 14).

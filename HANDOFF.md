@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-16
 **Current phase:** Phase 1 (Patient module)
-**Next step:** `PatientService` + `PatientModule`, then `POST`/`GET`/`PUT /fhir/Patient` (Lesson 13)
+**Next step:** `PatientController`: `POST`/`GET`/`PUT /fhir/Patient` routes + e2e tests (Lesson 14)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -49,42 +49,47 @@ End of day: `docker compose down` (keeps your data).
 | `FhirExceptionFilter` (global via `APP_FILTER`, `/fhir/*` only) + `buildOperationOutcome()`; 2 new e2e tests | ✅ committed | [09 Exception filters](docs/lessons/09-exception-filters.md) |
 | `FhirContentTypeInterceptor` (global via `APP_INTERCEPTOR`), shared `isFhirPath()`, e2e with a test-only `/fhir/Test` controller | ✅ committed | [10 Interceptors](docs/lessons/10-interceptors.md) |
 | `Patient` Prisma model (JSONB + search columns), first migration `20261216074615_add_patient` applied | ✅ committed | [11 Prisma migrations](docs/lessons/11-prisma-migrations.md) |
-| `toFhirPatient()` / `toPatientData()` in `fhir/patient/patient.mapper.ts` (plain functions + 13 unit tests) | ✅ **not committed yet** (see section 3) | [12 Patient mapper](docs/lessons/12-patient-mapper.md) |
+| `toFhirPatient()` / `toPatientData()` in `fhir/patient/patient.mapper.ts` (plain functions + 13 unit tests) | ✅ committed | [12 Patient mapper](docs/lessons/12-patient-mapper.md) |
+| `PatientService` (`create`, `findById`, `update` with atomic `versionId` increment, P2025 → 404) + `PatientModule` (imported by `AppModule`), 6 unit tests, checked against the real DB | ✅ **not committed yet** (see section 3) | [13 PatientService](docs/lessons/13-patient-service.md) |
 
 ## 3. What's NOT done yet
 
-### ⚠️ Uncommitted work: Lesson 12 (review, then commit yourself)
+### ⚠️ Uncommitted work: Lesson 13 (review, then commit yourself)
 
-Lessons 07–11 are committed (`3cf98d8`). New since then: the Patient mapper, its tests, lesson 12 and doc updates. All checks passed: `tsc`, lint, `format:check`, unit 77/77, e2e 7/7, build.
+New since the Lesson 12 commit: `PatientService`, `PatientModule`, the `AppModule` import, lesson 13 and doc updates. All checks passed: `tsc`, lint, `format:check`, unit 83/83, e2e 7/7, build.
 
 ```bash
 # from the repo root
-git status          # expect: apps/api/src/fhir/patient/, docs/ changes only
+git status          # expect: apps/api/src/app.module.ts, apps/api/src/fhir/patient/, docs/, HANDOFF.md
 git add -A
-git commit -m "feat(patient): add Patient mapper (row <-> FHIR JSON)" \
-  -m "- add toFhirPatient and toPatientData with unit tests
-- add lesson 12 and update docs"
+git commit -m "feat(patient): add PatientService with create, read and update" \
+  -m "- add PatientService (atomic versionId increment, P2025 -> 404)
+- add PatientModule and import it in AppModule
+- add lesson 13 and update docs"
 git push
 ```
 
 ### 📝 Homework (optional, before the next lesson)
 
-1. [Lesson 12 exercise](docs/lessons/12-patient-mapper.md#exercise): duplicate names, UTC vs local date parsing, rewrite `toFhirPatient` from memory.
-2. [Lesson 11 exercise](docs/lessons/11-prisma-migrations.md#exercise): open `prisma studio`, try a hand-written insert, make and undo a second migration.
-3. Review the `fhir/common` folder end to end (Lessons 08–10). It's the base every FHIR module will use.
-4. Still open: Lesson 11/10/09/08/07/06/05/04/03 exercises, Lesson 01 "Try it yourself", Lesson 02 `GET /ping`, and the **"What it is (my words)"** column in [docs/LEARNING_LOG.md](docs/LEARNING_LOG.md).
+1. [Lesson 13 exercise](docs/lessons/13-patient-service.md#exercise): versionId by hand in `psql`, the read-then-write race on paper, what happens without `throw error`.
+2. [Lesson 12 exercise](docs/lessons/12-patient-mapper.md#exercise): duplicate names, UTC vs local date parsing, rewrite `toFhirPatient` from memory.
+3. [Lesson 11 exercise](docs/lessons/11-prisma-migrations.md#exercise): open `prisma studio`, try a hand-written insert, make and undo a second migration.
+4. Review the `fhir/common` folder end to end (Lessons 08–10). It's the base every FHIR module will use.
+5. Still open: Lesson 12/11/10/09/08/07/06/05/04/03 exercises, Lesson 01 "Try it yourself", Lesson 02 `GET /ping`, and the **"What it is (my words)"** column in [docs/LEARNING_LOG.md](docs/LEARNING_LOG.md).
 
 ---
 
-## 4. Next step in detail: Lesson 13, `PatientService` + first endpoints
+## 4. Next step in detail: Lesson 14, `PatientController`
 
-Roadmap item: *`POST /fhir/Patient`, `GET /fhir/Patient/:id`, `PUT /fhir/Patient/:id`*
+Roadmap item: *`POST /fhir/Patient`, `GET /fhir/Patient/:id`, `PUT /fhir/Patient/:id`* (service done in Lesson 13; this finishes it and ticks the box)
 
-Probably split in two lessons:
-- **`PatientService` + `PatientModule`:** `create()`, `findById()`, `update()` using `PrismaService` and the mapper. `update()` bumps `versionId` by 1. Not found → `NotFoundException` (our filter turns it into an OperationOutcome 404). Unit tests with a fake `PrismaService` (`useValue`).
-- **`PatientController`:** `@Controller('fhir/Patient')`, `ParseUUIDPipe` on `:id` (bad id → 400, answers Lesson 11 exercise 4), `201 Created` + `Location` header on POST, body `id` must match URL `id` on PUT. e2e tests against the real database.
+- `@Controller('fhir/Patient')` in `PatientModule`, calling `PatientService`.
+- `ParseUUIDPipe` on `:id`: today `findById('xyz')` reaches Postgres as Prisma **P2007 → 500**; the pipe makes it a 400 OperationOutcome before the service runs.
+- POST → **201** + `Location: <base>/fhir/Patient/<id>/_history/1` header.
+- PUT: body `id` must equal the URL `id` (FHIR rule) → else 400.
+- e2e tests against the real DB (clean up created rows), checking status, `Content-Type: application/fhir+json` and OperationOutcome errors.
 
-Concepts: service with an injected dependency, `ParseUUIDPipe` (pipes), `@HttpCode`/`@Header`/`Location`, FHIR create/read/update interactions (https://hl7.org/fhir/R4/http.html). Full body validation (DTOs + `ValidationPipe`) can come right after.
+Concepts: **pipes** (`ParseUUIDPipe`), `@Param`/`@Body`, `@HttpCode`, `@Res({ passthrough: true })` or `@Header` for `Location`, FHIR `_history` URLs. Body validation (DTOs + `ValidationPipe`) comes after that.
 
 ## 5. Decisions made so far (and why)
 
@@ -102,6 +107,7 @@ Concepts: service with an injected dependency, `ParseUUIDPipe` (pipes), `@HttpCo
 | `FhirContentTypeInterceptor` is **global** (`APP_INTERCEPTOR`), same `isFhirPath()` as the filter; always FHIR JSON (`Accept`/`_format` ignored) | [Lesson 10](docs/lessons/10-interceptors.md) |
 | `Patient` table: `@db.Uuid` id, `resource` JSONB **without** id/meta, `family`/`given` hold **all** names space-separated, index only on `birthDate` (pg_trgm later if needed), no `telecom` column yet | [Lesson 11](docs/lessons/11-prisma-migrations.md), [DATA_MODEL.md](docs/DATA_MODEL.md) |
 | Mapper = **plain functions** `toFhirPatient`/`toPatientData`; FHIR JSON is the source of truth, search columns are lossy copies (never read back); client `id`/`meta` dropped; partial dates stored as start of period (UTC) | [Lesson 12](docs/lessons/12-patient-mapper.md) |
+| `PatientService.update` = **one atomic `update`** with `versionId: { increment: 1 }`, P2025 → `NotFoundException`, other errors rethrown; PUT is a full replace; **no update-as-create** (server assigns ids); `PatientModule` exports the service (Auth needs it in Phase 2) | [Lesson 13](docs/lessons/13-patient-service.md) |
 | Health check hand-written (no `@nestjs/terminus`); full path `api/health` on the controller, **no global prefix** (FHIR stays under `/fhir`) | [Lesson 05](docs/lessons/05-health-endpoint.md) |
 | API runs on **3001** (Next.js will use 3000); default now lives in `env.schema.ts` | `apps/api/src/config/env.schema.ts` |
 | Ports bound to `127.0.0.1` only | `docker-compose.yml` |
@@ -127,5 +133,6 @@ Concepts: service with an injected dependency, `ParseUUIDPipe` (pipes), `@HttpCo
 - **Table names are quoted in `psql`:** `select * from "Patient";`.
 - **Vitest, not Jest:** `vi.fn()`, `vi.spyOn()`. Most tutorials online still show Jest, so translate `jest.` → `vi.`.
 - **Port 5432 already in use?** Something else (a local Postgres) is running. Stop it, or change the left side of the port mapping in `docker-compose.yml`.
+- **Prisma "not found" differs by method:** `findUnique` returns `null`, `update` throws P2025. A malformed UUID throws P2007 (a 500 until `ParseUUIDPipe` is in place).
 - **Two `Patient` types** (Prisma row vs FHIR resource): always import them with aliases, `PatientRow` and `FhirPatient`.
 - `docker compose down -v` **deletes your database**. Plain `down` doesn't.

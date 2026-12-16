@@ -19,6 +19,7 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 10 | [Interceptors](10-interceptors.md) | `FhirContentTypeInterceptor` | Interceptor, `ExecutionContext`, `CallHandler`, before/after, RxJS `tap` on the server, `APP_INTERCEPTOR`, `@Header()` alternative, test-only controller in e2e; revision: cold Observables, `of`/`throwError`/`firstValueFrom` |
 | 11 | [Prisma model and first migration](11-prisma-migrations.md) | Patient Prisma model + migration | Migration, `migrate dev` vs `deploy`, `_prisma_migrations`, JSONB, search columns, `@db.Uuid`, `@db.Date`, `@updatedAt`, btree vs trigram index, `prisma generate`; revision: JSONB key order, UTC timestamps |
 | 12 | [The Patient mapper](12-patient-mapper.md) | `PatientMapper` (row ↔ FHIR JSON) | Mapper / data-mapping layer, plain functions vs provider, Prisma model types, import aliases, stripping server-assigned `id`/`meta`, FHIR partial dates, JSON as source of truth, test data builder; revision: `as unknown as`, `filter` type guards, `flatMap` |
+| 13 | [`PatientService`: create, read, update](13-patient-service.md) | `POST`/`GET`/`PUT /fhir/Patient` (part 1: service) | Domain service, injected `PrismaService`, FHIR create/read/update, PUT = full replace, no update-as-create, atomic `increment` vs race condition, Prisma error codes (P2025, P2007), rethrow unknown errors, module `exports`, fake-vs-real-DB check; revision: `rejects.toThrow`/`toBe`/`toBeInstanceOf`, `expect.objectContaining` |
 
 ## How to revise
 

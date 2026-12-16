@@ -45,6 +45,9 @@ Use this to revise before interviews.
 | 2026-12-16 | Mapper / data-mapping layer (DB row ↔ FHIR JSON, JSON is the source of truth) | | `apps/api/src/fhir/patient/patient.mapper.ts` | A `toViewModel(dto)` function in an RxJS `map()` |
 | 2026-12-16 | Prisma generated model types, import aliases (`Patient as PatientRow`), `as unknown as` cast | | `apps/api/src/fhir/patient/patient.mapper.ts` | Types from an OpenAPI code generator |
 | 2026-12-16 | FHIR partial dates (`1990`, `1990-05`, `1990-05-20`) | | `apps/api/src/fhir/patient/patient.mapper.ts` | (none) |
+| 2026-12-16 | Domain service with an injected dependency; module `exports` | | `apps/api/src/fhir/patient/patient.service.ts`, `patient.module.ts` | `HeroService` injecting `HttpClient`; `NgModule` `exports` |
+| 2026-12-16 | FHIR create / read / update interactions (PUT = full replace, no update-as-create) | | `apps/api/src/fhir/patient/patient.service.ts` | (none; a fixed REST contract) |
+| 2026-12-16 | Atomic update (`increment`) vs read-then-write race; Prisma error codes (P2025, P2007) | | `apps/api/src/fhir/patient/patient.service.ts` | (none) |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

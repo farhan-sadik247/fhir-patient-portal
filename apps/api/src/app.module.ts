@@ -6,6 +6,7 @@ import { AppService } from './app.service.js';
 import { validateEnv } from './config/env.schema.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { HealthModule } from './health/health.module.js';
+import { PatientModule } from './fhir/patient/patient.module.js';
 import { FhirExceptionFilter } from './fhir/common/fhir-exception.filter.js';
 import { FhirContentTypeInterceptor } from './fhir/common/fhir-content-type.interceptor.js';
 
@@ -21,6 +22,8 @@ import { FhirContentTypeInterceptor } from './fhir/common/fhir-content-type.inte
     PrismaModule,
     // GET /api/health
     HealthModule,
+    // FHIR Patient resource (service only for now; routes come next)
+    PatientModule,
   ],
   controllers: [AppController],
   providers: [
