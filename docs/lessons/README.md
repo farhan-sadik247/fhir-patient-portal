@@ -18,6 +18,7 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 09 | [Exception filters and OperationOutcome](09-exception-filters.md) | `FhirExceptionFilter` → `OperationOutcome` | Exception filter, `@Catch()`, `ArgumentsHost`, `BaseExceptionFilter`, `APP_FILTER`, filter scopes, request lifecycle, OperationOutcome, not leaking errors; revision: `override`, `instanceof` narrowing, `unknown`, `mockReturnValue` for chained calls |
 | 10 | [Interceptors](10-interceptors.md) | `FhirContentTypeInterceptor` | Interceptor, `ExecutionContext`, `CallHandler`, before/after, RxJS `tap` on the server, `APP_INTERCEPTOR`, `@Header()` alternative, test-only controller in e2e; revision: cold Observables, `of`/`throwError`/`firstValueFrom` |
 | 11 | [Prisma model and first migration](11-prisma-migrations.md) | Patient Prisma model + migration | Migration, `migrate dev` vs `deploy`, `_prisma_migrations`, JSONB, search columns, `@db.Uuid`, `@db.Date`, `@updatedAt`, btree vs trigram index, `prisma generate`; revision: JSONB key order, UTC timestamps |
+| 12 | [The Patient mapper](12-patient-mapper.md) | `PatientMapper` (row ↔ FHIR JSON) | Mapper / data-mapping layer, plain functions vs provider, Prisma model types, import aliases, stripping server-assigned `id`/`meta`, FHIR partial dates, JSON as source of truth, test data builder; revision: `as unknown as`, `filter` type guards, `flatMap` |
 
 ## How to revise
 

@@ -24,7 +24,7 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 - [x] `FhirExceptionFilter` → `OperationOutcome`
 - [x] `FhirContentTypeInterceptor`
 - [x] Patient Prisma model + migration
-- [ ] `PatientMapper` (row ↔ FHIR JSON)
+- [x] `PatientMapper` (row ↔ FHIR JSON)
 - [ ] `POST /fhir/Patient`, `GET /fhir/Patient/:id`, `PUT /fhir/Patient/:id`
 - [ ] Search: `name`, `family`, `given`, `birthdate`, `gender`, `_count`, `_offset`
 - [ ] Unit tests for service + mapper, e2e test for controller
@@ -91,4 +91,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 1** (Patient module): next step: `PatientMapper` (row ↔ FHIR JSON).
+**Phase 1** (Patient module): next step: `POST /fhir/Patient`, `GET /fhir/Patient/:id`, `PUT /fhir/Patient/:id` (start with `PatientService` + `PatientModule`).

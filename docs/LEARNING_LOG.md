@@ -42,6 +42,9 @@ Use this to revise before interviews.
 | 2026-12-16 | Test-only controller in an e2e testing module | | `apps/api/test/fhir-common.e2e-spec.ts` | A test host component in `TestBed` |
 | 2026-12-16 | Migration (`prisma migrate dev`, SQL files in git, `_prisma_migrations` table) | | `apps/api/prisma/migrations/` | (none; like git history for the database) |
 | 2026-12-16 | JSONB column + copied-out search columns (ADR-002), `@db.Uuid`, `@db.Date`, `@updatedAt`, index | | `apps/api/prisma/schema.prisma` | (none) |
+| 2026-12-16 | Mapper / data-mapping layer (DB row ↔ FHIR JSON, JSON is the source of truth) | | `apps/api/src/fhir/patient/patient.mapper.ts` | A `toViewModel(dto)` function in an RxJS `map()` |
+| 2026-12-16 | Prisma generated model types, import aliases (`Patient as PatientRow`), `as unknown as` cast | | `apps/api/src/fhir/patient/patient.mapper.ts` | Types from an OpenAPI code generator |
+| 2026-12-16 | FHIR partial dates (`1990`, `1990-05`, `1990-05-20`) | | `apps/api/src/fhir/patient/patient.mapper.ts` | (none) |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |
