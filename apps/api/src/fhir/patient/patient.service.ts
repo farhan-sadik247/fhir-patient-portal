@@ -3,9 +3,29 @@ import type { Patient as FhirPatient } from '@medplum/fhirtypes';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { toFhirPatient, toPatientData } from './patient.mapper.js';
+import type { PatientSearch } from './patient-search.js';
+import { buildPatientWhere } from './patient-where.js';
+
+/** One page of search results plus the number of matches on all pages. */
+export interface PatientSearchResult {
+  total: number;
+  patients: FhirPatient[];
+}
 
 /**
- * Business logic for the FHIR Patient resource: create, read, update.
+ * Search result order. FHIR doesn't fix a default order, but paging needs a
+ * *stable* one: without it, Postgres may return rows in a different order
+ * on each query, and a patient could appear on two pages or on none.
+ * `id` last breaks ties (two patients with the same names).
+ */
+const SEARCH_ORDER: Prisma.PatientOrderByWithRelationInput[] = [
+  { family: 'asc' },
+  { given: 'asc' },
+  { id: 'asc' },
+];
+
+/**
+ * Business logic for the FHIR Patient resource: create, read, update, search.
  *
  * Knows FHIR rules (server-assigned id, version goes up on every update) but
  * nothing about HTTP routes. Errors are Nest exceptions; the global
@@ -32,6 +52,28 @@ export class PatientService {
       throw notFound(id);
     }
     return toFhirPatient(row);
+  }
+
+  /**
+   * FHIR search: one page of matches plus the total.
+   *
+   * `count` and `findMany` run in one transaction (one connection, one
+   * BEGIN/COMMIT), so a patient created between the two queries can't make
+   * `total` disagree with the page as easily. The parsing and the `where`
+   * are built elsewhere (Lessons 15 and 16); this method just runs them.
+   */
+  async search(search: PatientSearch): Promise<PatientSearchResult> {
+    const where = buildPatientWhere(search);
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.patient.count({ where }),
+      this.prisma.patient.findMany({
+        where,
+        orderBy: SEARCH_ORDER,
+        skip: search.offset,
+        take: search.count, // 0 → no rows, just the total
+      }),
+    ]);
+    return { total, patients: rows.map(toFhirPatient) };
   }
 
   /**

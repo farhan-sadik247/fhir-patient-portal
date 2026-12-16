@@ -11,6 +11,9 @@ export const envSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_HOST: z.string().min(1),
   REDIS_PORT: z.coerce.number().int().positive().default(6379),
+  // Public base URL of the FHIR API, used in absolute URLs we send back
+  // (Location header, Bundle fullUrl). Behind a proxy it's the public address.
+  FHIR_BASE_URL: z.url().default('http://localhost:3001/fhir'),
 });
 
 /** The TypeScript type of the validated config, inferred from the schema. */

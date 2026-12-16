@@ -16,11 +16,26 @@ This project supports **six resources** and a **small set of search parameters**
 | Meta | Every resource returns `meta.versionId` (integer as string, starts at `"1"`) and `meta.lastUpdated` (ISO 8601). Increment version on each update. |
 | Read | `GET /fhir/{Type}/{id}` → resource or 404 |
 | Search | `GET /fhir/{Type}?param=value` → `Bundle` (type `searchset`) |
-| Create | `POST /fhir/{Type}` → 201 + resource + `Location` header |
-| Update | `PUT /fhir/{Type}/{id}` → 200 + resource |
+| Create | `POST /fhir/{Type}` → 201 + resource + `Location: [base]/{Type}/{id}/_history/{vid}` (base = `FHIR_BASE_URL`). Body may be `application/fhir+json` or `application/json`. |
+| Update | `PUT /fhir/{Type}/{id}` → 200 + resource. Body `id` must match the URL `id` (else 400). No update-as-create: unknown id → 404. PUT is a full replace. |
 | Delete | Not supported. Use status changes instead (for example, Appointment `cancelled`). |
 | Errors | `OperationOutcome` with matching HTTP status |
-| Paging | `_count` (default 20, max 100) and `_offset`; Bundle includes `link` with `self` and `next` |
+| Paging | `_count` (default 20, values above 100 become 100, `0` = total only) and `_offset` (default 0); Bundle includes `link` with `self` and `next` |
+
+### Search rules (all resources)
+
+See https://hl7.org/fhir/R4/search.html. Parsing lives in `apps/api/src/fhir/common/search-params.ts`.
+
+| Rule | Detail |
+|---|---|
+| AND / OR | Repeating a parameter = AND (`birthdate=ge1990&birthdate=lt2000`). Comma = OR (`gender=male,female`). Escaped commas (`\,`) are not supported. |
+| string params | Default: case-insensitive match at the **start of any word** (`family=kh` matches "Hossain Khan"). `:contains`: case-insensitive, anywhere. `:exact`: case-sensitive, one whole value, checked in the stored FHIR JSON (JSONB containment), so `family:exact=Van Der Berg` works. `%` and `_` in the search text are literal. |
+| token params | Exact code. No modifiers. Coded fields (e.g. `gender`) reject unknown codes with 400. |
+| date params | Prefixes `eq` (default), `gt`, `lt`, `ge`, `le`. Values `YYYY`, `YYYY-MM`, `YYYY-MM-DD`; a partial date is a range (`1990` = the whole year). `ne`, `sa`, `eb`, `ap` and times are not supported (400). |
+| Empty values | `?family=` and comma-only values (`?gender=,`) are ignored. |
+| Order | Results are sorted by a stable order (Patient: `family`, `given`, `id`) so pages never overlap or skip. `_sort` is not supported. |
+| Unknown params | Ignored (FHIR "lenient" default) and left out of the Bundle's `self` link, so the client can see what was applied. |
+| Bad values | A known parameter with a bad value or unsupported modifier → 400 OperationOutcome. |
 
 ### Bundle (search result)
 
@@ -83,7 +98,7 @@ Rules (implemented by `FhirExceptionFilter`, `apps/api/src/fhir/common/fhir-exce
 Required on create: `name` (at least one with `family` or `given`), `gender`, `birthDate`.
 `gender` values: `male | female | other | unknown`.
 
-**Search params:** `_id`, `name` (matches family or given, partial, case-insensitive), `family`, `given`, `birthdate`, `gender`, `telecom`.
+**Search params:** `_id` (UUID), `name` (string: matches family or given), `family`, `given` (strings, see search rules), `birthdate` (date), `gender` (token). `telecom`: planned, not supported yet (no search column).
 
 ### 2. Practitioner
 

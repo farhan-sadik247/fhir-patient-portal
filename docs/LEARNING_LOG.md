@@ -48,6 +48,15 @@ Use this to revise before interviews.
 | 2026-12-16 | Domain service with an injected dependency; module `exports` | | `apps/api/src/fhir/patient/patient.service.ts`, `patient.module.ts` | `HeroService` injecting `HttpClient`; `NgModule` `exports` |
 | 2026-12-16 | FHIR create / read / update interactions (PUT = full replace, no update-as-create) | | `apps/api/src/fhir/patient/patient.service.ts` | (none; a fixed REST contract) |
 | 2026-12-16 | Atomic update (`increment`) vs read-then-write race; Prisma error codes (P2025, P2007) | | `apps/api/src/fhir/patient/patient.service.ts` | (none) |
+| 2026-12-16 | Pipe (`ParseUUIDPipe`): validate/transform one argument before the handler | | `apps/api/src/fhir/patient/patient.controller.ts` | Route guard/resolver checking `:id` |
+| 2026-12-16 | `@Param`, `@Body`, `@Res({ passthrough: true })` + `Location` header; `@Post` defaults to 201 | | `apps/api/src/fhir/patient/patient.controller.ts` | `ActivatedRoute.params`; `NextResponse.json(body, { headers })` |
+| 2026-12-16 | Middleware (`NestModule.configure`, `MiddlewareConsumer`), body parser for `application/fhir+json` | | `apps/api/src/app.module.ts` | Next.js `middleware.ts` |
+| 2026-12-16 | FHIR search semantics: parameter types (string/token/date), modifiers, date prefixes, partial dates as ranges, AND (repeat) / OR (comma), lenient unknown params | | `apps/api/src/fhir/common/search-params.ts` | (none; like a typed filter from `queryParamMap`) |
+| 2026-12-16 | Parse, don't validate (typed `PatientSearch` at the edge, 400 on bad input) | | `apps/api/src/fhir/patient/patient-search.ts` | Mapping `queryParamMap` to a typed filter object |
+| 2026-12-16 | `@Query()` + building a Prisma `where` (`AND`/`OR`, `mode: 'insensitive'`, empty OR = nothing) | | `apps/api/src/fhir/patient/patient-where.ts`, `patient.controller.ts` | `ActivatedRoute.queryParams`; building `HttpParams` |
+| 2026-12-16 | JSONB containment (`@>`, Prisma `array_contains`) for exact name search | | `apps/api/src/fhir/patient/patient-where.ts` | (none) |
+| 2026-12-16 | LIKE wildcards (`%`, `_`) and escaping them | | `apps/api/src/fhir/patient/patient-where.ts` | (none; like escaping regex characters) |
+| 2026-12-16 | `$transaction([...])`, offset pagination, stable ordering, `self`/`next` links | | `apps/api/src/fhir/patient/patient.service.ts`, `fhir/common/search-links.ts` | `forkJoin`; a paginated API's `next` URL |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

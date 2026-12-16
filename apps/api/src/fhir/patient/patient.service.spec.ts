@@ -5,6 +5,7 @@ import {
   type Patient as PatientRow,
 } from '../../generated/prisma/client.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
+import { parsePatientSearch } from './patient-search.js';
 import { PatientService } from './patient.service.js';
 
 const ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -42,12 +43,26 @@ describe('PatientService', () => {
       create: ReturnType<typeof vi.fn>;
       findUnique: ReturnType<typeof vi.fn>;
       update: ReturnType<typeof vi.fn>;
+      count: ReturnType<typeof vi.fn>;
+      findMany: ReturnType<typeof vi.fn>;
     };
+    $transaction: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     prisma = {
-      patient: { create: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+      patient: {
+        create: vi.fn(),
+        findUnique: vi.fn(),
+        update: vi.fn(),
+        count: vi.fn(),
+        findMany: vi.fn(),
+      },
+      // The array form of $transaction: run the queries, return their results
+      // in the same order. A fake that just awaits them is enough here.
+      $transaction: vi.fn((queries: Promise<unknown>[]) =>
+        Promise.all(queries),
+      ),
     };
     service = new PatientService(prisma as unknown as PrismaService);
   });
@@ -97,6 +112,34 @@ describe('PatientService', () => {
       await expect(service.findById(ID)).rejects.toThrow(
         new NotFoundException(`Patient/${ID} not found`),
       );
+    });
+  });
+
+  describe('search', () => {
+    it('counts and fetches one page with the same where, in a transaction', async () => {
+      prisma.patient.count.mockResolvedValue(42);
+      prisma.patient.findMany.mockResolvedValue([makeRow()]);
+      const search = parsePatientSearch({
+        gender: 'female',
+        _count: '5',
+        _offset: '10',
+      });
+
+      const result = await service.search(search);
+
+      const where = { AND: [{ gender: { in: ['female'] } }] };
+      expect(prisma.patient.count).toHaveBeenCalledWith({ where });
+      expect(prisma.patient.findMany).toHaveBeenCalledWith({
+        where,
+        orderBy: [{ family: 'asc' }, { given: 'asc' }, { id: 'asc' }],
+        skip: 10,
+        take: 5,
+      });
+      expect(prisma.$transaction).toHaveBeenCalledOnce();
+      expect(result.total).toBe(42);
+      expect(result.patients).toEqual([
+        expect.objectContaining({ resourceType: 'Patient', id: ID }),
+      ]);
     });
   });
 
