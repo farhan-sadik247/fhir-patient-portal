@@ -24,6 +24,10 @@ Use this to revise before interviews.
 | 2026-12-15 | Driver adapter (`@prisma/adapter-pg`) | | `apps/api/src/prisma/prisma.service.ts` | (none) |
 | 2026-12-15 | Lifecycle hooks (`OnModuleInit`, `OnModuleDestroy`) + `enableShutdownHooks()` | | `apps/api/src/prisma/prisma.service.ts`, `main.ts` | `ngOnInit`, `ngOnDestroy` |
 | 2026-12-15 | `@Global()` module + `exports` | | `apps/api/src/prisma/prisma.module.ts` | `providedIn: 'root'` |
+| 2026-12-16 | Feature module (imported by `AppModule`) | | `apps/api/src/health/health.module.ts` | Feature `NgModule` |
+| 2026-12-16 | Route paths (`@Controller('api/health')`, `@Get()`) vs global prefix | | `apps/api/src/health/health.controller.ts` | Route config / Next.js `route.ts` |
+| 2026-12-16 | Built-in HTTP exceptions (`ServiceUnavailableException` → 503) | | `apps/api/src/health/health.controller.ts` | (none; like `new Response(..., { status })`) |
+| 2026-12-16 | `useValue` fake provider in a testing module | | `apps/api/src/health/health.controller.spec.ts` | `{ provide, useValue }` in `TestBed` |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Interceptor | | | HTTP interceptors |

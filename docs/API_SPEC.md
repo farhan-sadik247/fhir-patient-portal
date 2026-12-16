@@ -14,7 +14,7 @@ Roles: **P** = patient, **D** = practitioner (doctor), **A** = admin. "Own" mean
 | POST | `/api/auth/login` | public | Returns `{ accessToken, user: { id, role, patientId?, practitionerId? } }` |
 | GET | `/api/auth/me` | P D A | Current user + linked FHIR resource id |
 | POST | `/api/admin/practitioners` | A | Create practitioner account (User + Practitioner) |
-| GET | `/api/health` | public | `{ status: "ok" }` |
+| GET | `/api/health` | public | `{ status: "ok", database: "up" }`; **503** with `{ status: "error", database: "down" }` if Postgres is unreachable |
 
 ## FHIR (`/fhir`)
 
