@@ -23,6 +23,14 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
+  // Needs Postgres running (docker compose up -d), like the whole e2e suite.
+  it('/api/health (GET)', () => {
+    return request(app.getHttpServer())
+      .get('/api/health')
+      .expect(200)
+      .expect({ status: 'ok', database: 'up' });
+  });
+
   afterEach(async () => {
     await app.close();
   });
