@@ -59,18 +59,8 @@ describe('PatientController', () => {
       );
     });
 
-    it.each([
-      ['an empty body', undefined],
-      ['another resource type', { resourceType: 'Observation' }],
-      ['an array', [{ resourceType: 'Patient' }]],
-    ])('rejects %s with 400', async (_label, body) => {
-      const res = { setHeader: vi.fn() };
-
-      await expect(
-        controller.create(body, res as unknown as Response),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect(service.create).not.toHaveBeenCalled();
-    });
+    // Invalid bodies never reach the controller: the schema pipe rejects
+    // them first. See patient.schema.spec.ts and the e2e test.
   });
 
   describe('search', () => {
@@ -120,14 +110,14 @@ describe('PatientController', () => {
   describe('update', () => {
     it('passes the patient to the service when the ids match', async () => {
       service.update.mockResolvedValue(saved);
-      const body = { resourceType: 'Patient', id: ID };
+      const body: FhirPatient = { resourceType: 'Patient', id: ID };
 
       await controller.update(ID, body);
 
       expect(service.update).toHaveBeenCalledWith(ID, body);
     });
 
-    it.each([
+    it.each<[string, FhirPatient]>([
       ['missing', { resourceType: 'Patient' }],
       ['different', { resourceType: 'Patient', id: 'someone-else' }],
     ])('rejects a %s body id with 400', (_label, body) => {

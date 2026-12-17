@@ -236,6 +236,6 @@ Add more only after checking the code on https://loinc.org.
 - Use types from `@medplum/fhirtypes` (`import type { Patient } from '@medplum/fhirtypes'`) for all FHIR JSON in TypeScript. Always `import type`: the package has no runtime JavaScript, so a plain import that survives compilation fails at runtime.
 - The package also has **Medplum-only** types (`AccessPolicy`, `Bot`, `Project`, `ProjectMembership`, `ClientApplication`, `Login`, ...). They are not FHIR R4; don't use them. If a type isn't listed on https://hl7.org/fhir/R4/resourcelist.html, it's Medplum's.
 - Keep FHIR JSON building in **mappers**, not in controllers or services.
-- Validate incoming resources with a DTO for the fields we require and a check that `resourceType` matches the route.
+- Validate incoming resources with a **Zod schema** (`<resource>.schema.ts`, `@Body({ schema })`, ADR-012) for the fields we support and require, including `resourceType` matching the route. Use `z.looseObject` so fields we don't check are kept, not dropped.
 - For reference reading, use one helper: `parseReference("Patient/abc") → { type: "Patient", id: "abc" }` (`apps/api/src/fhir/common/reference.ts`). It returns `undefined` for anything that isn't a relative `Type/id` reference; absolute URLs and contained (`#id`) references are not supported.
 - To compare shapes, look at Medplum's docs and its Foo Medical sample app (Apache 2.0).

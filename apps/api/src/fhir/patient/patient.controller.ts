@@ -11,12 +11,32 @@ import {
   Res,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiParam,
+  ApiProduces,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Bundle, Patient as FhirPatient } from '@medplum/fhirtypes';
 import type { Response } from 'express';
 import type { Env } from '../../config/env.schema.js';
 import { buildBundle } from '../common/bundle.js';
 import { buildSearchLinks } from '../common/search-links.js';
 import { parsePatientSearch } from './patient-search.js';
+import { patientSchema } from './patient.schema.js';
+import {
+  badRequestExample,
+  fhirJson,
+  notFoundExample,
+  patientBundleExample,
+  patientCreateExample,
+  patientExample,
+  patientUpdateExample,
+} from './patient.examples.js';
 import { PatientService } from './patient.service.js';
 
 /**
@@ -26,7 +46,18 @@ import { PatientService } from './patient.service.js';
  * Thin on purpose: read the request, call PatientService, shape the HTTP
  * response. FHIR rules about the data live in the service; errors become
  * OperationOutcome in the global FhirExceptionFilter.
+ *
+ * The @Api* decorators only describe the endpoints for Swagger (/docs);
+ * they change nothing at runtime. https://docs.nestjs.com/openapi/operations
  */
+@ApiTags('Patient')
+@ApiConsumes('application/fhir+json', 'application/json')
+@ApiProduces('application/fhir+json')
+@ApiResponse({
+  status: 400,
+  description: 'Bad request (invalid body, id or search value)',
+  content: fhirJson(badRequestExample),
+})
 @Controller('fhir/Patient')
 export class PatientController {
   private readonly baseUrl: string;
@@ -46,13 +77,31 @@ export class PatientController {
    * FHIR wants a Location header pointing at the new version:
    * [base]/Patient/[id]/_history/[vid]
    */
+  @ApiOperation({
+    summary: 'Create a patient',
+    description:
+      'Required: `name` (family or given), `gender`, `birthDate`. ' +
+      'The server assigns `id` and `meta`; any client-sent `id`/`meta` is ignored.',
+  })
+  // FHIR types are interfaces (no runtime shape), so: "some object" + example.
+  @ApiBody({
+    schema: { type: 'object' },
+    examples: { patient: { value: patientCreateExample } },
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Created. `Location` header: `[base]/Patient/[id]/_history/1`',
+    content: fhirJson(patientExample),
+  })
   @Post()
   async create(
-    @Body() body: unknown,
+    // { schema }: the global StandardSchemaValidationPipe checks the body
+    // against patientSchema before this method runs (400 if it fails).
+    @Body({ schema: patientSchema }) body: FhirPatient,
     // passthrough: we only set a header; Nest still sends the returned value.
     @Res({ passthrough: true }) res: Response,
   ): Promise<FhirPatient> {
-    const patient = await this.patientService.create(assertPatient(body));
+    const patient = await this.patientService.create(body);
     res.setHeader(
       'Location',
       `${this.baseUrl}/Patient/${patient.id}/_history/${patient.meta?.versionId}`,
@@ -68,6 +117,61 @@ export class PatientController {
    * req.query). It's typed `Record<string, unknown>` because it's raw client
    * input; parsePatientSearch turns it into a checked PatientSearch or a 400.
    */
+  @ApiOperation({
+    summary: 'Search patients',
+    description:
+      'Returns a `searchset` Bundle. Repeat a parameter for AND ' +
+      '(`given=a&given=b`), use commas for OR (`gender=male,female`). ' +
+      'Unknown parameters are ignored. https://hl7.org/fhir/R4/search.html',
+  })
+  @ApiQuery({ name: '_id', required: false, description: 'Patient id (UUID)' })
+  @ApiQuery({
+    name: 'name',
+    required: false,
+    description:
+      'Family or given name. Default: starts a word, case-insensitive. ' +
+      'Modifiers: `name:contains`, `name:exact`.',
+    example: 'ray',
+  })
+  @ApiQuery({
+    name: 'family',
+    required: false,
+    description: 'Family name. Same modifiers as `name`.',
+  })
+  @ApiQuery({
+    name: 'given',
+    required: false,
+    description: 'Given name. Same modifiers as `name`.',
+  })
+  @ApiQuery({
+    name: 'birthdate',
+    required: false,
+    description:
+      '`YYYY`, `YYYY-MM` or `YYYY-MM-DD`, optional prefix `eq`, `gt`, `lt`, `ge`, `le`.',
+    example: 'ge1990',
+  })
+  @ApiQuery({
+    name: 'gender',
+    required: false,
+    description: '`male`, `female`, `other` or `unknown`',
+  })
+  @ApiQuery({
+    name: '_count',
+    required: false,
+    type: Number,
+    description: 'Page size. Default 20, max 100.',
+  })
+  @ApiQuery({
+    name: '_offset',
+    required: false,
+    type: Number,
+    description: 'Results to skip. Default 0.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'A searchset Bundle (with a `next` link if there are more)',
+    content: fhirJson(patientBundleExample),
+  })
   @Get()
   async search(
     @Query() query: Record<string, unknown>,
@@ -86,6 +190,14 @@ export class PatientController {
   }
 
   /** GET /fhir/Patient/:id → 200, 400 (not a UUID) or 404. */
+  @ApiOperation({ summary: 'Read a patient' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, content: fhirJson(patientExample) })
+  @ApiResponse({
+    status: 404,
+    description: 'No patient with this id',
+    content: fhirJson(notFoundExample),
+  })
   @Get(':id')
   findById(
     // The pipe runs before this method. "xyz" → 400 BadRequestException,
@@ -96,35 +208,42 @@ export class PatientController {
   }
 
   /** PUT /fhir/Patient/:id → 200 with the new version, 400 or 404. */
+  @ApiOperation({
+    summary: 'Update (replace) a patient',
+    description:
+      'Full replace. The body `id` must match the URL. `meta.versionId` goes up by 1.',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiBody({
+    schema: { type: 'object' },
+    examples: { patient: { value: patientUpdateExample } },
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'The new version',
+    content: fhirJson({
+      ...patientUpdateExample,
+      meta: { versionId: '2', lastUpdated: '2026-12-17T10:05:00.000Z' },
+    }),
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'No patient with this id',
+    content: fhirJson(notFoundExample),
+  })
   @Put(':id')
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: unknown,
+    @Body({ schema: patientSchema }) body: FhirPatient,
   ): Promise<FhirPatient> {
-    const patient = assertPatient(body);
     // FHIR rule: the body must carry the id, and it must match the URL.
     // https://hl7.org/fhir/R4/http.html#update
-    if (patient.id !== id) {
+    // A schema can't check this: it needs the URL too.
+    if (body.id !== id) {
       throw new BadRequestException(
-        `Resource id "${patient.id ?? ''}" must match the URL id "${id}"`,
+        `Resource id "${body.id ?? ''}" must match the URL id "${id}"`,
       );
     }
-    return this.patientService.update(id, patient);
+    return this.patientService.update(id, body);
   }
-}
-
-/**
- * The smallest check that the body is a Patient at all.
- * Full validation (required fields, gender codes, dates) comes with DTOs
- * and ValidationPipe in a later step.
- */
-function assertPatient(body: unknown): FhirPatient {
-  const resourceType = (body as { resourceType?: unknown } | undefined)
-    ?.resourceType;
-  if (resourceType !== 'Patient') {
-    throw new BadRequestException(
-      'Body must be a FHIR resource with resourceType "Patient"',
-    );
-  }
-  return body as FhirPatient;
 }

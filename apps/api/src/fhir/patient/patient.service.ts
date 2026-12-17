@@ -37,9 +37,18 @@ export class PatientService {
   // From the global PrismaModule, like in HealthService.
   constructor(private readonly prisma: PrismaService) {}
 
-  /** FHIR create: the database makes the id, versionId starts at 1. */
-  async create(patient: FhirPatient): Promise<FhirPatient> {
-    const row = await this.prisma.patient.create({
+  /**
+   * FHIR create: the database makes the id, versionId starts at 1.
+   *
+   * `db`: pass the `tx` of a `prisma.$transaction(async (tx) => ...)` to make
+   * this insert part of a bigger transaction (AuthService.register creates
+   * a Patient and a User together). Default: its own, single query.
+   */
+  async create(
+    patient: FhirPatient,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<FhirPatient> {
+    const row = await db.patient.create({
       data: toPatientData(patient),
     });
     return toFhirPatient(row);

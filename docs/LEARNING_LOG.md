@@ -57,6 +57,18 @@ Use this to revise before interviews.
 | 2026-12-16 | JSONB containment (`@>`, Prisma `array_contains`) for exact name search | | `apps/api/src/fhir/patient/patient-where.ts` | (none) |
 | 2026-12-16 | LIKE wildcards (`%`, `_`) and escaping them | | `apps/api/src/fhir/patient/patient-where.ts` | (none; like escaping regex characters) |
 | 2026-12-16 | `$transaction([...])`, offset pagination, stable ordering, `self`/`next` links | | `apps/api/src/fhir/patient/patient.service.ts`, `fhir/common/search-links.ts` | `forkJoin`; a paginated API's `next` URL |
+| 2026-12-17 | OpenAPI + Swagger UI (`DocumentBuilder`, `SwaggerModule.createDocument/setup`) | | `apps/api/src/swagger.ts` | Storybook for HTTP endpoints; OpenAPI client generators |
+| 2026-12-17 | `@Api*` decorators (metadata only), type erasure → hand-written typed examples | | `apps/api/src/fhir/patient/patient.controller.ts`, `patient.examples.ts` | Why DI needs an `InjectionToken` for an interface |
+| 2026-12-17 | Validation pipe with a schema (`@Body({ schema })`, `StandardSchemaValidationPipe`, global via `APP_PIPE`) | | `apps/api/src/app.module.ts`, `fhir/patient/patient.controller.ts` | Reactive form `Validators`, but on the server |
+| 2026-12-17 | Zod object schemas (`looseObject` keeps unknown keys, `refine`, `enum`, `safeParse`); DTO classes + `class-validator` as the alternative | | `apps/api/src/fhir/patient/patient.schema.ts` | A typed `FormGroup` definition |
+| 2026-12-17 | Compile-time type assertion (`AssertTrue<A extends B ? true : false>`) | | `apps/api/src/fhir/patient/patient.schema.ts` | (none) |
+| 2026-12-17 | Password hashing (hash vs encryption, salt, cost factor, argon2id, constant-time verify) | | `apps/api/src/users/password.ts` | (none; never done in the browser) |
+| 2026-12-17 | Prisma `enum`, optional one-to-one relation (`@unique` FK, `onDelete: Restrict`), `omit` to hide a field | | `apps/api/prisma/schema.prisma`, `src/users/users.service.ts` | (none) |
+| 2026-12-17 | Unique index as the source of truth (P2002 → 409 `ConflictException`), error shape with a driver adapter | | `apps/api/src/users/users.service.ts` | (none) |
+| 2026-12-17 | JWT (header.payload.signature; signed not encrypted; `sub`, `iat`, `exp`), `JwtService.signAsync` | | `apps/api/src/auth/auth.service.ts` | The token an Angular `HttpInterceptor` adds as `Authorization: Bearer` |
+| 2026-12-17 | Async dynamic module (`JwtModule.registerAsync` with `inject` + `useFactory`) | | `apps/api/src/auth/auth.module.ts` | Provider with `useFactory` + `deps` |
+| 2026-12-17 | Interactive transaction across services (`$transaction(async (tx) => ...)`, optional `db` param), rollback | | `apps/api/src/auth/auth.service.ts`, `patient.service.ts`, `users.service.ts` | (none) |
+| 2026-12-17 | User enumeration (same 401 message and same timing via a dummy hash) | | `apps/api/src/auth/auth.service.ts` | (none) |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

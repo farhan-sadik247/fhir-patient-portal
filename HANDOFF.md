@@ -1,8 +1,8 @@
 # Handoff: where we stopped
 
-**Last session:** 2026-12-16
-**Current phase:** Phase 1 (Patient module)
-**Next step:** Swagger at `/docs` (last Phase 1 item, Lesson 17)
+**Last session:** 2026-12-17
+**Current phase:** Phase 2 (Auth and Practitioner)
+**Next step:** Lesson 21, global `JwtAuthGuard` + `@Public()` (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -21,6 +21,7 @@ docker compose ps            # both should say (healthy)
 # 3. Start the API in watch mode
 cd apps/api
 npm run start:dev            # logs "Connected to PostgreSQL", then http://localhost:3001 → "Hello World!"
+                             # API docs: http://localhost:3001/docs
 ```
 
 The API now **needs Postgres running** to start (Lesson 04). No Docker = "Cannot connect to PostgreSQL" error.
@@ -51,43 +52,55 @@ End of day: `docker compose down` (keeps your data).
 | `Patient` Prisma model (JSONB + search columns), first migration `20261216074615_add_patient` applied | ✅ committed | [11 Prisma migrations](docs/lessons/11-prisma-migrations.md) |
 | `toFhirPatient()` / `toPatientData()` in `fhir/patient/patient.mapper.ts` (plain functions + 13 unit tests) | ✅ committed | [12 Patient mapper](docs/lessons/12-patient-mapper.md) |
 | `PatientService` (`create`, `findById`, `update` with atomic `versionId` increment, P2025 → 404) + `PatientModule` (imported by `AppModule`), 6 unit tests, checked against the real DB | ✅ committed | [13 PatientService](docs/lessons/13-patient-service.md) |
-| `PatientController`: `POST` (201 + `Location`), `GET /:id`, `PUT /:id` (id rule); `ParseUUIDPipe`; `application/fhir+json` body-parser middleware; `FHIR_BASE_URL` env; `express` as direct dependency; 7 unit + 9 e2e tests | ✅ **not committed yet** (see section 3) | [14 PatientController](docs/lessons/14-patient-controller.md) |
-| Search parsing: `fhir/common/search-params.ts` (AND/OR, string modes, date prefixes → `{gte, lt}`, paging) + `parsePatientSearch()`; FHIR_GUIDE search rules; 52 unit tests | ✅ **not committed yet** (see section 3) | [15 FHIR search params](docs/lessons/15-fhir-search-params.md) |
-| `GET /fhir/Patient` search: `buildPatientWhere()` (`:exact` via JSONB `@>`, LIKE escaping), `buildSearchLinks()`, `PatientService.search()` (`$transaction`, stable order), controller `@Query()` → Bundle; 21 unit + 23 e2e tests | ✅ **not committed yet** (see section 3) | [16 Patient search](docs/lessons/16-patient-search.md) |
+| `PatientController`: `POST` (201 + `Location`), `GET /:id`, `PUT /:id` (id rule); `ParseUUIDPipe`; `application/fhir+json` body-parser middleware; `FHIR_BASE_URL` env; `express` as direct dependency; 7 unit + 9 e2e tests | ✅ committed | [14 PatientController](docs/lessons/14-patient-controller.md) |
+| Search parsing: `fhir/common/search-params.ts` (AND/OR, string modes, date prefixes → `{gte, lt}`, paging) + `parsePatientSearch()`; FHIR_GUIDE search rules; 52 unit tests | ✅ committed | [15 FHIR search params](docs/lessons/15-fhir-search-params.md) |
+| `GET /fhir/Patient` search: `buildPatientWhere()` (`:exact` via JSONB `@>`, LIKE escaping), `buildSearchLinks()`, `PatientService.search()` (`$transaction`, stable order), controller `@Query()` → Bundle; 21 unit + 23 e2e tests | ✅ committed | [16 Patient search](docs/lessons/16-patient-search.md) |
+| Swagger at `/docs` (`/docs-json` for the OpenAPI JSON): `setupSwagger()` in `src/swagger.ts`, `@Api*` decorators on Patient + Health, typed examples in `patient.examples.ts`; 3 e2e tests | ✅ **not committed yet** (see section 3) | [17 Swagger](docs/lessons/17-swagger.md) |
+| Body validation: `patientSchema` (Zod, `looseObject`, required `name`/`gender`/`birthDate`, real partial dates) + global `StandardSchemaValidationPipe` (`APP_PIPE`), `@Body({ schema })`, `assertPatient()` removed, compile-time schema ↔ fhirtypes check; ADR-012; 25 unit + 3 new e2e tests. **Phase 1 done** | ✅ **not committed yet** (see section 3) | [18 Body validation](docs/lessons/18-body-validation.md) |
+| `Role` enum + `User` model (unique email, argon2id `passwordHash`, optional one-to-one `patientId`), migration `20261217144210_add_user`; `hashPassword`/`verifyPassword`; `UsersService` (`create` with P2002 → 409, `findById` without hash, `findByEmailForLogin`) + `UsersModule` (no controller); ADR-013; 11 unit + 3 DB tests | ✅ **not committed yet** (see section 3) | [19 Users and password hashing](docs/lessons/19-users-and-password-hashing.md) |
+| `POST /api/auth/register` (Patient + User in one `$transaction`, 201 + token) and `POST /api/auth/login` (200 + token; same 401 + dummy hash for unknown email); `@nestjs/jwt` via `registerAsync`; `JWT_SECRET`/`JWT_EXPIRES_IN` env; optional `tx` on `PatientService.create`/`UsersService.create`; 8 unit + 6 e2e tests | ✅ **not committed yet** (see section 3) | [20 Register, login and JWT](docs/lessons/20-register-login-jwt.md) |
 
 ## 3. What's NOT done yet
 
 ### ⚠️ Uncommitted work (running list; Farhan commits at the end of the day)
 
-Last commit: Lesson 13 (`PatientService`). Since then:
+Last commit: `583e2cb` (Lessons 14–16, Patient endpoints and search). Since then:
 
-- **Lesson 14:** `PatientController` + unit and e2e tests, `PatientModule` registers the controller, FHIR JSON body-parser middleware in `AppModule`, `FHIR_BASE_URL` in `env.schema.ts` + `.env.example`, `express` added to `package.json`/lock, lesson 14 + docs.
+- **Lesson 17:** `@nestjs/swagger` added (`package.json` + lock), `src/swagger.ts`, `setupSwagger(app)` in `main.ts`, `src/fhir/patient/patient.examples.ts`, `@Api*` decorators in `patient.controller.ts` and `health.controller.ts`, `test/swagger.e2e-spec.ts`, lesson 17 + docs.
+- **Lesson 18:** `src/fhir/patient/patient.schema.ts` + spec, `APP_PIPE` in `app.module.ts`, `@Body({ schema })` in `patient.controller.ts` (+ spec trimmed), `parsePartialDate` exported from `search-params.ts`, 400 example in `patient.examples.ts`, e2e updates (full PUT bodies, seed birth date, 3 new tests), ADR-012, FHIR_GUIDE + ARCHITECTURE, lesson 18 + docs.
 
-- **Lesson 15:** search parameter parsing (`fhir/common/search-params.ts`, `fhir/patient/patient-search.ts`) + tests, FHIR_GUIDE search rules, lesson 15 + docs.
-- **Lesson 16:** search query + route (`patient-where.ts`, `fhir/common/search-links.ts`, `search()` in service and controller), comma-only values now ignored in `search-params.ts`, search e2e, FHIR_GUIDE search rules (`:exact`, order), lesson 16 + docs. Roadmap: search ticked.
+- **Lesson 19:** `argon2` added (`package.json` + lock), `Role` + `User` in `schema.prisma` (+ `user` back-relation on `Patient`), migration `20261217144210_add_user` (**already applied** to your dev DB), `src/users/` (`password.ts`, `users.service.ts`, `users.module.ts` + specs), `test/users.e2e-spec.ts`, ADR-013, DATA_MODEL, lesson 19 + docs.
 
-All checks passed after Lesson 16: `tsc`, lint, `format:check`, unit 163/163, e2e 39/39, build. `Patient` table empty after the e2e run.
+- **Lesson 20:** `@nestjs/jwt` added (`package.json` + lock), `JWT_SECRET`/`JWT_EXPIRES_IN` in `env.schema.ts` (+ spec) and `.env.example`, `src/auth/` (schema, service + spec, controller, module), `AuthModule` in `app.module.ts`, optional `db`/`tx` param in `patient.service.ts` and `users.service.ts`, `fhirString`/`fhirDate` exported from `patient.schema.ts`, `test/auth.e2e-spec.ts`, ARCHITECTURE env list, API_SPEC auth rows, lesson 20 + docs.
+- **Your local `apps/api/.env`** got a random `JWT_SECRET` and `JWT_EXPIRES_IN=1h` (git-ignored, nothing to commit). The app won't start without them.
+
+All checks passed after Lesson 20: `tsc`, lint, `format:check`, unit 204/204, e2e 54/54, build. `User` table and test patients cleaned up after the e2e run.
 
 End-of-day commit (if not done yet), from the repo root:
 
 ```bash
 git status          # must NOT show apps/api/.env, src/generated/, .claude/ (all ignored)
 git add -A
-git commit -m "feat(patient): add Patient REST endpoints and search" \
-  -m "- add PatientController: POST (201 + Location), GET by id, PUT (id rule)
-- add ParseUUIDPipe on ids and application/fhir+json body parser middleware
-- add FHIR_BASE_URL env var; declare express as a direct dependency
-- add FHIR search parsing (AND/OR, string modes, date prefixes, paging)
-- add GET /fhir/Patient search: Prisma where, JSONB :exact, LIKE escaping,
-  transaction, stable order, self/next links
-- add unit and e2e tests; add lessons 14-16 and update docs"
+git commit -m "feat(auth): add Swagger, body validation, users, register and login" \
+  -m "- add @nestjs/swagger; setupSwagger() serves /docs and /docs-json
+- document Patient endpoints: tags, search params, FHIR JSON examples,
+  OperationOutcome errors; tag the health endpoint
+- validate Patient bodies with a Zod schema and the global
+  StandardSchemaValidationPipe (ADR-012); one issue per problem
+- add Role enum and User model (migration add_user); argon2id password
+  hashing (ADR-013); UsersService with 409 on duplicate email
+- add POST /api/auth/register (Patient + User in one transaction) and
+  POST /api/auth/login with JWT (@nestjs/jwt, JWT_SECRET, JWT_EXPIRES_IN)
+- add unit and e2e tests; add lessons 17-20 and update docs"
 git push
 ```
 
-Your own `.env` doesn't need `FHIR_BASE_URL` (the default is `http://localhost:3001/fhir`), but you can copy the line from `.env.example`.
-
 ### 📝 Homework (optional, before the next lesson)
 
+1. [Lesson 20 "Try it yourself" + exercise](docs/lessons/20-register-login-jwt.md#try-it-yourself): register + login with curl, read the token on jwt.io, time unknown vs known email logins, a 10 s token.
+1. [Lesson 19 "Try it yourself" + exercise](docs/lessons/19-users-and-password-hashing.md#try-it-yourself): inspect the enum and indexes in `psql`, time a hash, find the salt in a hash string.
+1. [Lesson 18 "Try it yourself" + exercise](docs/lessons/18-body-validation.md#try-it-yourself): fix a bad body issue by issue, `z.object` vs `z.looseObject`, write the `class-validator` DTO on paper.
+1. [Lesson 17 "Try it yourself" + exercise](docs/lessons/17-swagger.md#try-it-yourself): create and read a patient from Swagger UI, hide `GET /` with `@ApiExcludeController()`, break an example's type on purpose.
 1. [Lesson 16 "Try it yourself" + exercise](docs/lessons/16-patient-search.md#try-it-yourself): curl searches, remove `escapeLike` and watch tests fail, write the `@>` SQL yourself.
 2. [Lesson 15 exercise](docs/lessons/15-fhir-search-params.md#exercise): predict a `PatientSearch` by hand, `gt1990-12-31`, why `lt` and not `lte`.
 3. [Lesson 14 "Try it yourself" + exercise](docs/lessons/14-patient-controller.md#try-it-yourself): curl the endpoints, see what breaks without the middleware / `passthrough`.
@@ -99,16 +112,16 @@ Your own `.env` doesn't need `FHIR_BASE_URL` (the default is `http://localhost:3
 
 ---
 
-## 4. Next step in detail: Lesson 17, Swagger at `/docs`
+## 4. Next step in detail: Lesson 21, global `JwtAuthGuard` + `@Public()`
 
-Roadmap item: *Swagger set up at `/docs`* (last Phase 1 item)
+Roadmap item: *`JwtAuthGuard` global, `@Public()` decorator for open routes*.
 
-- Install `@nestjs/swagger` (use `npx npm@11 install`), set up `SwaggerModule` in `main.ts` at `/docs`.
-- Decide how to describe FHIR bodies: we use `@medplum/fhirtypes` interfaces (no runtime classes), so Swagger can't see them automatically. Options: `@ApiBody`/`@ApiResponse` with hand-written example JSON, or link to the official FHIR OpenAPI for Patient. Keep it simple and readable.
-- `@ApiTags('Patient')`, `@ApiParam`, `@ApiQuery` for the search params, responses 200/201/400/404 with OperationOutcome examples.
-- Check: `/docs` must not be under `/fhir` (or the FHIR filter/interceptor would apply) and must not break e2e tests.
-
-Concepts: OpenAPI, `@nestjs/swagger` decorators, `DocumentBuilder`, why interfaces don't show up (types erased at runtime, same reason as `@Body() body: unknown`). After that Phase 1 is done; consider body validation (DTOs + `ValidationPipe`, listed under Phase 1 "Learn") before Phase 2.
+- Guards: what they are (Angular `CanActivate`), where they run (after middleware, before interceptors/pipes).
+- Passport (`@nestjs/passport` + `passport-jwt`) `JwtStrategy` reading `Authorization: Bearer`, checking signature + `exp`, returning `{ userId, role, patientId }` as `request.user`. Or a hand-written guard with `JwtService.verifyAsync`: compare, pick one (CLAUDE.md says Passport).
+- Global via `APP_GUARD`; `@Public()` = `SetMetadata` + `Reflector` to skip it on register/login/health (and keep Swagger at `/docs` reachable).
+- `@CurrentUser()` param decorator (`createParamDecorator`) and `GET /api/auth/me`.
+- 401 on `/fhir/*` must be an OperationOutcome (`login` issue code, already mapped).
+- Existing e2e tests call `/fhir/Patient` without a token: they'll need a helper that registers/logs in and sends the token. Plan this before turning the guard on.
 
 ## 5. Decisions made so far (and why)
 
@@ -130,6 +143,10 @@ Concepts: OpenAPI, `@nestjs/swagger` decorators, `DocumentBuilder`, why interfac
 | `PatientController` thin: `@Body() body: unknown` + minimal `resourceType` check (DTOs later); PUT body `id` must match URL (else 400); no ETag yet; `Location` absolute from **`FHIR_BASE_URL`** env (not the `Host` header); body parser for `application/fhir+json` as **module middleware** under `fhir/*path`; `express` declared as a direct dependency | [Lesson 14](docs/lessons/14-patient-controller.md) |
 | Search: FHIR string default = **start of any word** (spec's starts-with, applied per word because columns hold all names), `:contains`, `:exact`; **unknown params ignored** (lenient) and left out of `self`; bad known values → 400; `_count` capped at 100 (not an error), `_count=0` allowed; dates only `YYYY[-MM[-DD]]` with `eq/gt/lt/ge/le`; non-UUID `_id` → 400; `telecom` not supported yet | [Lesson 15](docs/lessons/15-fhir-search-params.md), [FHIR_GUIDE](docs/FHIR_GUIDE.md) |
 | Search query: `:exact` via **JSONB containment** on `resource.name` (not the joined columns); **`escapeLike`** for `%`/`_` (Prisma doesn't escape them); comma-only values ignored (empty `OR` = no rows); `count` + `findMany` in one array `$transaction`; stable order `family, given, id`; `self` from applied params only, `next` only when more results | [Lesson 16](docs/lessons/16-patient-search.md) |
+| Swagger at **`/docs`** (outside `/fhir`), always on for now; FHIR bodies described with **typed hand-written examples** (interfaces are erased), no Swagger CLI plugin; `setupSwagger()` shared by `main.ts` and e2e | [Lesson 17](docs/lessons/17-swagger.md) |
+| Bodies validated with **Zod schemas** + Nest's built-in **`StandardSchemaValidationPipe`** (global, `APP_PIPE`), `@Body({ schema })`; `z.looseObject` keeps unchecked FHIR fields; no `class-validator`; PUT requires the same fields as POST (full replace) | [ADR-012](docs/DECISIONS.md), [Lesson 18](docs/lessons/18-body-validation.md) |
+| **argon2id** for passwords (not bcrypt: OWASP first choice, no 72-byte limit, no install script needed), plain `hashPassword`/`verifyPassword`; `Role` values **lowercase**; `User.patientId` one-to-one with `onDelete: Restrict`; hash hidden with Prisma `omit`; duplicates detected by the unique index (P2002 → 409), never find-then-create | [ADR-013](docs/DECISIONS.md), [Lesson 19](docs/lessons/19-users-and-password-hashing.md) |
+| **Register returns a token** (same shape as login); **1 h** tokens, no refresh tokens yet; payload `{ sub, role, patientId }` only; `JWT_SECRET` has no default (32+ chars); Patient + User created in **one interactive transaction** via an optional `tx` param on each service's `create`; login: same 401 message + dummy-hash timing for unknown emails; password 12–128 chars, no composition rules; login rate limiting later | [Lesson 20](docs/lessons/20-register-login-jwt.md) |
 | Health check hand-written (no `@nestjs/terminus`); full path `api/health` on the controller, **no global prefix** (FHIR stays under `/fhir`) | [Lesson 05](docs/lessons/05-health-endpoint.md) |
 | API runs on **3001** (Next.js will use 3000); default now lives in `env.schema.ts` | `apps/api/src/config/env.schema.ts` |
 | Ports bound to `127.0.0.1` only | `docker-compose.yml` |
@@ -163,4 +180,15 @@ Concepts: OpenAPI, `@nestjs/swagger` decorators, `DocumentBuilder`, why interfac
 - **Prisma `contains`/`startsWith` don't escape `%` and `_`:** use `escapeLike()` (in `patient-where.ts`) for user text.
 - **`OR: []` matches nothing, `AND: []` matches everything** in Prisma.
 - **Two `Patient` types** (Prisma row vs FHIR resource): always import them with aliases, `PatientRow` and `FhirPatient`.
+- **Swagger can't see interfaces** (`FhirPatient`), and `@Query()` with no name gives it nothing: add `@ApiBody`/`@ApiQuery` by hand. Swagger decorators never validate input.
+- **No `{ schema }`, no validation.** `@Body() body: FhirPatient` alone checks nothing at runtime; it must be `@Body({ schema: patientSchema })`.
+- **`z.object` drops unknown keys;** use `z.looseObject` for FHIR. Zod 4 uses `{ error: '...' }`, not Zod 3's `{ message }`.
+- **Prisma 7 + driver adapter: P2002 has no `meta.target`.** The violated index is in `meta.driverAdapterError.cause.constraint.index` (see `uniqueViolationIndex()` in `users.service.ts`).
+- **Vitest hides `console.log` here.** To peek at a value in a throwaway test, use a failing `expect(value).toBe('x')` and read "Received".
+- **psql user/db are `portal`/`portal`:** `docker compose exec postgres psql -U portal -d portal`.
+- **`npm audit` shows 5 dev-tool warnings** (Prisma CLI config via `effect`, `@nestjs/cli` via `minimatch`). Not from our runtime deps; wait for a deliberate Prisma upgrade (ADR-011). Don't run `npm audit fix --force`.
+- **`JWT_SECRET` is required** (32+ chars). Fresh clone: `cp .env.example .env`, then generate one: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
+- **Inside `$transaction(async (tx) => ...)`, pass `tx`** to every query. A query on the normal client runs outside the transaction and is not rolled back.
+- **Deleting test users:** `User` rows before their `Patient` (`onDelete: Restrict`).
+- **e2e tests don't run `main.ts`:** anything set up there (like Swagger) must be called again in the test (`setupSwagger(app)`).
 - `docker compose down -v` **deletes your database**. Plain `down` doesn't.

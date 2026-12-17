@@ -14,14 +14,16 @@ Why this approach: see `DECISIONS.md` (ADR-002).
 
 > **The real schema is [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma).** This page is the plan; models move into the real file one phase at a time. The real file uses **Prisma 7** `generator`/`datasource` blocks (`prisma-client` generator, URL in `prisma.config.ts`), not the Prisma 6 style that tutorials show (see ADR-011).
 >
-> **Done so far:** `Patient` (migration `20261216074615_add_patient`, Lesson 11). Relations to it (User, Appointment, ...) are added when those models arrive.
+> **Done so far:** `Patient` (migration `20261216074615_add_patient`, Lesson 11), `Role` + `User` (migration `20261217144210_add_user`, Lesson 19; `practitionerId` waits for the Practitioner model). Relations to them (Appointment, ...) are added when those models arrive.
+>
+> Changes from this plan in the real file: ids are `@db.Uuid`; `Role` values are **lowercase** (`patient`, `practitioner`, `admin`) to match the role names in CLAUDE.md, the API spec and future JWT claims; `User.patient` uses `onDelete: Restrict`.
 
 ```prisma
 
 enum Role {
-  PATIENT
-  PRACTITIONER
-  ADMIN
+  patient
+  practitioner
+  admin
 }
 
 model User {

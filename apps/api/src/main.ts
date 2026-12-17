@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module.js';
 import type { Env } from './config/env.schema.js';
+import { setupSwagger } from './swagger.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -13,6 +14,9 @@ async function bootstrap() {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
   // 3001 by default (see env.schema.ts), because Next.js (apps/web) uses 3000.
   const port = config.get('PORT', { infer: true });
+
+  // Swagger UI at /docs, OpenAPI JSON at /docs-json (see swagger.ts).
+  setupSwagger(app);
 
   await app.listen(port);
 }

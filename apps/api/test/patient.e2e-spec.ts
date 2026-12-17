@@ -83,10 +83,55 @@ describe('/fhir/Patient (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/fhir/Patient')
         .set('Content-Type', 'application/fhir+json')
-        .send(fhirBody({ resourceType: 'Observation' }))
+        .send(fhirBody({ ...newPatient, resourceType: 'Observation' }))
         .expect(400);
 
       expect(res.body.resourceType).toBe('OperationOutcome');
+      expect(res.body.issue[0].diagnostics).toMatch(/^resourceType: /);
+    });
+
+    it('lists every validation problem as its own issue, and saves nothing', async () => {
+      const before = await prisma.patient.count();
+
+      const res = await request(app.getHttpServer())
+        .post('/fhir/Patient')
+        .set('Content-Type', 'application/fhir+json')
+        .send(
+          fhirBody({
+            resourceType: 'Patient',
+            name: [{ use: 'official' }],
+            gender: 'banana',
+            birthDate: '1990-02-30',
+          }),
+        )
+        .expect(400)
+        .expect('Content-Type', FHIR_JSON);
+
+      const issues = res.body.issue as { code: string; diagnostics: string }[];
+      expect(issues.map((i) => i.code)).toEqual([
+        'invalid',
+        'invalid',
+        'invalid',
+      ]);
+      // "path: message", path joined with dots by the pipe.
+      expect(issues.map((i) => i.diagnostics.split(':')[0])).toEqual([
+        'name.0',
+        'gender',
+        'birthDate',
+      ]);
+      expect(await prisma.patient.count()).toBe(before);
+    });
+
+    it('keeps FHIR fields the schema does not check', async () => {
+      const address = [{ city: 'Dhaka', country: 'BD' }];
+      const res = await request(app.getHttpServer())
+        .post('/fhir/Patient')
+        .set('Content-Type', 'application/fhir+json')
+        .send(fhirBody({ ...newPatient, address }))
+        .expect(201);
+      createdIds.push(res.body.id as string);
+
+      expect(res.body.address).toEqual(address);
     });
   });
 
@@ -129,31 +174,52 @@ describe('/fhir/Patient (e2e)', () => {
       const res = await request(app.getHttpServer())
         .put(`/fhir/Patient/${id}`)
         .set('Content-Type', 'application/fhir+json')
-        .send(fhirBody({ resourceType: 'Patient', id, gender: 'other' }))
+        .send(
+          fhirBody({
+            ...newPatient,
+            id,
+            gender: 'other',
+            name: [{ family: 'E2etest' }],
+          }),
+        )
         .expect(200)
         .expect('Content-Type', FHIR_JSON);
 
       expect(res.body.meta.versionId).toBe('2');
       expect(res.body.gender).toBe('other');
-      // Full replace: name was not in the PUT body, so it's gone.
-      expect(res.body.name).toBeUndefined();
+      // Full replace: the old name (with given "Rahim") is gone, not merged.
+      expect(res.body.name).toEqual([{ family: 'E2etest' }]);
+    });
+
+    it('400 for an invalid body, before the id check', async () => {
+      const created = await createPatient();
+
+      const res = await request(app.getHttpServer())
+        .put(`/fhir/Patient/${created.body.id}`)
+        .set('Content-Type', 'application/fhir+json')
+        .send(fhirBody({ resourceType: 'Patient', id: created.body.id }))
+        .expect(400);
+
+      expect(res.body.issue).toHaveLength(3); // name, gender, birthDate
     });
 
     it('400 when the body id does not match the URL', async () => {
       const created = await createPatient();
 
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .put(`/fhir/Patient/${created.body.id}`)
         .set('Content-Type', 'application/fhir+json')
-        .send(fhirBody({ resourceType: 'Patient', id: UNKNOWN_ID }))
+        .send(fhirBody({ ...newPatient, id: UNKNOWN_ID }))
         .expect(400);
+
+      expect(res.body.issue[0].diagnostics).toMatch(/must match the URL id/);
     });
 
     it('404 for an unknown id', async () => {
       await request(app.getHttpServer())
         .put(`/fhir/Patient/${UNKNOWN_ID}`)
         .set('Content-Type', 'application/fhir+json')
-        .send(fhirBody({ resourceType: 'Patient', id: UNKNOWN_ID }))
+        .send(fhirBody({ ...newPatient, id: UNKNOWN_ID }))
         .expect(404);
     });
   });
@@ -187,6 +253,7 @@ describe('/fhir/Patient (e2e)', () => {
         resourceType: 'Patient',
         name: [{ family: 'Zz%Test' }],
         gender: 'unknown',
+        birthDate: '1970-01-01', // outside every birthdate search below
       },
     };
     let ids: string;

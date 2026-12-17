@@ -14,6 +14,22 @@ export const envSchema = z.object({
   // Public base URL of the FHIR API, used in absolute URLs we send back
   // (Location header, Bundle fullUrl). Behind a proxy it's the public address.
   FHIR_BASE_URL: z.url().default('http://localhost:3001/fhir'),
+  // Signs access tokens (HMAC-SHA256). Anyone who knows it can forge a token
+  // for any user, so: long, random, only in .env, never a default.
+  JWT_SECRET: z
+    .string()
+    .min(32, { error: 'must be at least 32 characters (use a random value)' }),
+  // Token lifetime: a number plus s, m, h or d ("15m", "1h"). Short on purpose
+  // (health data); there are no refresh tokens yet.
+  // templateLiteral gives the type `${number}h` | ..., which is what
+  // @nestjs/jwt's `expiresIn` accepts (no cast needed). It ignores number
+  // checks inside the template, so the regex rejects "0h" and "-1h".
+  JWT_EXPIRES_IN: z
+    .templateLiteral([z.number(), z.enum(['s', 'm', 'h', 'd'])])
+    .refine((value) => /^[1-9]\d*[smhd]$/.test(value), {
+      error: 'use a positive whole number plus s, m, h or d, e.g. 1h',
+    })
+    .default('1h'),
 });
 
 /** The TypeScript type of the validated config, inferred from the schema. */

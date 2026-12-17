@@ -1,4 +1,5 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { ApiResponse, ApiTags } from '@nestjs/swagger';
 import { HealthService } from './health.service.js';
 
 export interface HealthResponse {
@@ -12,10 +13,17 @@ export interface HealthResponse {
  * The path is set here ('api/health') instead of with app.setGlobalPrefix('api'),
  * because a global prefix would also move the FHIR routes, which live under /fhir.
  */
+@ApiTags('Health')
 @Controller('api/health')
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
+  @ApiResponse({ status: 200, example: { status: 'ok', database: 'up' } })
+  @ApiResponse({
+    status: 503,
+    description: 'PostgreSQL is down',
+    example: { status: 'error', database: 'down' },
+  })
   @Get()
   async check(): Promise<HealthResponse> {
     const databaseUp = await this.healthService.isDatabaseUp();

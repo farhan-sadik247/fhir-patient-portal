@@ -60,7 +60,7 @@ patient/
 ├── patient.controller.ts   # routes under /fhir/Patient
 ├── patient.service.ts      # business logic + access checks
 ├── patient.mapper.ts       # Prisma row <-> FHIR Patient JSON
-├── dto/                    # request validation
+├── patient.schema.ts       # request body validation (Zod, ADR-012)
 └── patient.service.spec.ts
 ```
 
@@ -69,7 +69,7 @@ patient/
 1. **Middleware**: request logging.
 2. **Guards**: `JwtAuthGuard` (logged in?) → `RolesGuard` (right role?).
 3. **Interceptors (before)**: none needed at first.
-4. **Pipes**: `ValidationPipe` validates DTOs; `ParseUUIDPipe` on `:id`.
+4. **Pipes**: global `StandardSchemaValidationPipe` checks bodies against Zod schemas (`@Body({ schema })`); `ParseUUIDPipe` on `:id`.
 5. **Controller → Service**: business logic, ownership checks, Prisma calls.
 6. **Interceptors (after)**: `FhirContentTypeInterceptor` sets `application/fhir+json`.
 7. **Exception filters**: `FhirExceptionFilter` turns errors into `OperationOutcome` for `/fhir/*` routes.
@@ -101,8 +101,8 @@ patient/
 DATABASE_URL=postgresql://portal:portal@localhost:5432/portal
 REDIS_HOST=localhost
 REDIS_PORT=6379
-JWT_SECRET=change-me
-JWT_EXPIRES_IN=1d
+JWT_SECRET=<random, 32+ characters; see .env.example>
+JWT_EXPIRES_IN=1h
 INSIGHTS_URL=http://localhost:8000
 INSIGHTS_API_KEY=change-me
 UPLOAD_DIR=./uploads

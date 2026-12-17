@@ -205,8 +205,11 @@ export function parseDateSearch(value: string, paramName: string): DateBound {
   }
 }
 
-/** `"1990-05"` → [1990-05-01, 1990-06-01) in UTC. `undefined` if not a real date. */
-function parsePartialDate(
+/**
+ * `"1990-05"` → [1990-05-01, 1990-06-01) in UTC. `undefined` if not a real date.
+ * Also used by the Patient body schema to check `birthDate`.
+ */
+export function parsePartialDate(
   text: string,
 ): { start: Date; end: Date } | undefined {
   const match = PARTIAL_DATE.exec(text);

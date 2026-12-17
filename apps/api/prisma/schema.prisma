@@ -43,8 +43,44 @@ model Patient {
   gender    String? // male | female | other | unknown
   active    Boolean   @default(true)
 
+  // The login account for this patient, if they have one (see User).
+  // Back side of the relation: no column here, Prisma uses it for queries.
+  user User?
+
   // Range searches on birthdate (ge/le) can use this index.
   // No index on family/given: a "contains" search (ILIKE '%hoss%') can't use a
   // normal index. If that ever gets slow, add a pg_trgm (trigram) index.
   @@index([birthDate])
+}
+
+// ─── Accounts ────────────────────────────────────────────────────────────────
+// Not FHIR: login accounts. A User *links to* a FHIR resource (its Patient or,
+// later, its Practitioner); the clinical data stays in the FHIR tables.
+
+// Becomes a Postgres enum type: the database itself rejects other values.
+enum Role {
+  patient
+  practitioner
+  admin
+}
+
+model User {
+  id           String @id @default(uuid()) @db.Uuid
+  // Stored trimmed and lowercase (UsersService does it), so the unique
+  // index treats "Rahim@X.com" and "rahim@x.com" as the same account.
+  email        String @unique
+  // argon2id hash string (algorithm, settings and salt included). Never the
+  // password itself, and never sent in an API response.
+  passwordHash String
+  role         Role
+
+  // One-to-one, optional: a patient-role user links to its Patient.
+  // @unique = at most one User per Patient. Restrict = a Patient that still
+  // has an account can't be deleted (we don't delete clinical data, ADR-007).
+  // practitionerId comes with the Practitioner model (Phase 2).
+  patientId String?  @unique @db.Uuid
+  patient   Patient? @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

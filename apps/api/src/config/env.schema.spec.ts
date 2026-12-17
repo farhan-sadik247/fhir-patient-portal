@@ -6,6 +6,7 @@ describe('validateEnv', () => {
     DATABASE_URL: 'postgresql://portal:portal@localhost:5432/portal',
     REDIS_HOST: 'localhost',
     REDIS_PORT: '6379',
+    JWT_SECRET: 'a'.repeat(32),
   };
 
   it('accepts a valid env and turns number strings into numbers', () => {
@@ -39,5 +40,26 @@ describe('validateEnv', () => {
 
   it('throws when PORT is not a number', () => {
     expect(() => validateEnv({ ...validEnv, PORT: 'abc' })).toThrow(/PORT/);
+  });
+
+  it('throws when JWT_SECRET is missing or too short (no default for secrets)', () => {
+    const { JWT_SECRET: _secret, ...rest } = validEnv;
+
+    expect(() => validateEnv(rest)).toThrow(/JWT_SECRET/);
+    expect(() => validateEnv({ ...validEnv, JWT_SECRET: 'short' })).toThrow(
+      /JWT_SECRET/,
+    );
+  });
+
+  it('defaults JWT_EXPIRES_IN to 1h and rejects other formats', () => {
+    expect(validateEnv(validEnv).JWT_EXPIRES_IN).toBe('1h');
+    expect(
+      validateEnv({ ...validEnv, JWT_EXPIRES_IN: '15m' }).JWT_EXPIRES_IN,
+    ).toBe('15m');
+    for (const bad of ['1 hour', '1.5h', '0h', '-1h', '1H']) {
+      expect(() => validateEnv({ ...validEnv, JWT_EXPIRES_IN: bad })).toThrow(
+        /JWT_EXPIRES_IN/,
+      );
+    }
   });
 });
