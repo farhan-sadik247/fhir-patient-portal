@@ -117,7 +117,7 @@ It's `request.user`, but typed and without `@Req()`. `/me` is the only place tha
 | `GET /fhir/Patient/:id` | ✓ | ✓ | ✓ |
 | `PUT /fhir/Patient/:id` | ✓ | ✗ | ✓ |
 
-> ⚠️ **Known gap.** This checks the *role*, not *whose* record it is. Patient A can still read and update patient B if they know the id. A guard only sees the URL, so this check goes into `PatientService` ("Ownership checks", later in Phase 2). This class of bug is number 1 in the OWASP API Security Top 10: **Broken Object Level Authorization**.
+> ⚠️ **Known gap (closed in [Lesson 22](22-ownership-checks.md)).** This checks the *role*, not *whose* record it is. At the end of this lesson, patient A can still read and update patient B if they know the id. The check for that goes into `PatientService`. This class of bug is number 1 in the OWASP API Security Top 10: **Broken Object Level Authorization**.
 
 ## 4. Tests
 
@@ -151,7 +151,7 @@ It's `request.user`, but typed and without `@Req()`. `/me` is the only place tha
 1. Remove `@Public()` from `login`. What happens when you log in, and why is that a deadlock? Put it back.
 2. Write on paper the status code for each: (a) no token and a broken body on `POST /fhir/Patient`; (b) a patient token and a broken body; (c) an admin token and a broken body.
 3. Set `JWT_EXPIRES_IN=10s` in `.env`, restart, log in, and call `/me` twice, 15 seconds apart.
-4. Register two patients. With A's token, read B's record. You've just found the gap. Where would you put the check, and what does it need to know?
+4. Register two patients. With A's token, read B's record. `RolesGuard` lets you through, so what stops you? Find the line, then read Lesson 22.
 
 ## Check yourself
 

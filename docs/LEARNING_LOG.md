@@ -73,6 +73,7 @@ Use this to revise before interviews.
 | 2026-12-18 | Passport strategy (`passport-jwt`): Bearer token → signature + `exp` check → `request.user` | | `apps/api/src/auth/jwt.strategy.ts` | (none; a NextAuth provider is close) |
 | 2026-12-18 | Metadata decorators (`SetMetadata`: `@Public()`, `@Roles()`) read with `Reflector` | | `apps/api/src/auth/public.decorator.ts`, `roles.decorator.ts` | `data: { roles: [...] }` on a route, read in the guard |
 | 2026-12-18 | Param decorator (`createParamDecorator`: `@CurrentUser()`) | | `apps/api/src/auth/current-user.decorator.ts` | A `useCurrentUser()` hook |
+| 2026-12-18 | Ownership check in the service (IDOR / OWASP BOLA): `@CurrentUser()` passed to the service, 403 before the query | | `apps/api/src/fhir/patient/patient.service.ts` | `if (post.authorId !== session.user.id)` in a Next.js route handler |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

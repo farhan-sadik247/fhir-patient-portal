@@ -24,6 +24,8 @@ import {
 } from '@nestjs/swagger';
 import type { Bundle, Patient as FhirPatient } from '@medplum/fhirtypes';
 import type { Response } from 'express';
+import type { AuthUser } from '../../auth/auth-user.js';
+import { CurrentUser } from '../../auth/current-user.decorator.js';
 import { Roles } from '../../auth/roles.decorator.js';
 import type { Env } from '../../config/env.schema.js';
 import { buildBundle } from '../common/bundle.js';
@@ -52,9 +54,8 @@ import { PatientService } from './patient.service.js';
  * OperationOutcome in the global FhirExceptionFilter.
  *
  * @Roles() says who may call each route (docs/API_SPEC.md); the global
- * RolesGuard enforces it. It does NOT check whose record it is yet: until the
- * ownership checks (later in Phase 2), a patient can read or update any
- * patient whose id they know.
+ * RolesGuard enforces it. WHOSE record it is, is checked in PatientService,
+ * which is why read and update pass the logged-in user along.
  *
  * The @Api* decorators only describe the endpoints for Swagger (/docs);
  * they change nothing at runtime. https://docs.nestjs.com/openapi/operations
@@ -75,7 +76,7 @@ import { PatientService } from './patient.service.js';
 })
 @ApiResponse({
   status: 403,
-  description: 'Your role may not do this',
+  description: 'Your role may not do this, or it is not your record',
   content: fhirJson(forbiddenExample),
 })
 @Controller('fhir/Patient')
@@ -226,8 +227,9 @@ export class PatientController {
     // The pipe runs before this method. "xyz" → 400 BadRequestException,
     // so a malformed id never reaches Postgres (it used to be a 500, P2007).
     @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
   ): Promise<FhirPatient> {
-    return this.patientService.findById(id);
+    return this.patientService.findById(id, user);
   }
 
   /** PUT /fhir/Patient/:id → 200 with the new version, 400 or 404. */
@@ -259,6 +261,7 @@ export class PatientController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body({ schema: patientSchema }) body: FhirPatient,
+    @CurrentUser() user: AuthUser,
   ): Promise<FhirPatient> {
     // FHIR rule: the body must carry the id, and it must match the URL.
     // https://hl7.org/fhir/R4/http.html#update
@@ -268,6 +271,6 @@ export class PatientController {
         `Resource id "${body.id ?? ''}" must match the URL id "${id}"`,
       );
     }
-    return this.patientService.update(id, body);
+    return this.patientService.update(id, body, user);
   }
 }

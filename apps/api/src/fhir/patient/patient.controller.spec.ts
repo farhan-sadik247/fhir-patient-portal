@@ -2,11 +2,13 @@ import { BadRequestException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { Patient as FhirPatient } from '@medplum/fhirtypes';
 import type { Response } from 'express';
+import type { AuthUser } from '../../auth/auth-user.js';
 import type { Env } from '../../config/env.schema.js';
 import { PatientController } from './patient.controller.js';
 import type { PatientService } from './patient.service.js';
 
 const ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+const USER: AuthUser = { userId: 'u1', role: 'patient', patientId: ID };
 
 const saved: FhirPatient = {
   resourceType: 'Patient',
@@ -112,16 +114,18 @@ describe('PatientController', () => {
       service.update.mockResolvedValue(saved);
       const body: FhirPatient = { resourceType: 'Patient', id: ID };
 
-      await controller.update(ID, body);
+      await controller.update(ID, body, USER);
 
-      expect(service.update).toHaveBeenCalledWith(ID, body);
+      expect(service.update).toHaveBeenCalledWith(ID, body, USER);
     });
 
     it.each<[string, FhirPatient]>([
       ['missing', { resourceType: 'Patient' }],
       ['different', { resourceType: 'Patient', id: 'someone-else' }],
     ])('rejects a %s body id with 400', (_label, body) => {
-      expect(() => controller.update(ID, body)).toThrow(BadRequestException);
+      expect(() => controller.update(ID, body, USER)).toThrow(
+        BadRequestException,
+      );
       expect(service.update).not.toHaveBeenCalled();
     });
   });

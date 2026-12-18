@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-18
 **Current phase:** Phase 2 (Auth and Practitioner)
-**Next step:** Lesson 22, Practitioner module (see section 4)
+**Next step:** Lesson 23, Practitioner module (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -60,6 +60,7 @@ End of day: `docker compose down` (keeps your data).
 | `Role` enum + `User` model (unique email, argon2id `passwordHash`, optional one-to-one `patientId`), migration `20261217144210_add_user`; `hashPassword`/`verifyPassword`; `UsersService` (`create` with P2002 → 409, `findById` without hash, `findByEmailForLogin`) + `UsersModule` (no controller); ADR-013; 11 unit + 3 DB tests | ✅ committed | [19 Users and password hashing](docs/lessons/19-users-and-password-hashing.md) |
 | `POST /api/auth/register` (Patient + User in one `$transaction`, 201 + token) and `POST /api/auth/login` (200 + token; same 401 + dummy hash for unknown email); `@nestjs/jwt` via `registerAsync`; `JWT_SECRET`/`JWT_EXPIRES_IN` env; optional `tx` on `PatientService.create`/`UsersService.create`; 8 unit + 6 e2e tests | ✅ committed | [20 Register, login and JWT](docs/lessons/20-register-login-jwt.md) |
 | Global `JwtAuthGuard` (Passport `JwtStrategy`) + `@Public()`; global `RolesGuard` + `@Roles()`, set on the Patient routes; `@CurrentUser()`; `GET /api/auth/me`; Swagger Authorize button; 12 unit + 23 e2e tests | ✅ **not committed yet** (see section 3) | [21 Guards](docs/lessons/21-guards-jwt-and-roles.md) |
+| Ownership: patients read/update only their own Patient (`assertMayAccess()` in `PatientService`, `user` is a required parameter, 403 before the query); 3 unit + 3 e2e tests | ✅ **not committed yet** (see section 3) | [22 Ownership checks](docs/lessons/22-ownership-checks.md) |
 
 ## 3. What's NOT done yet
 
@@ -69,15 +70,18 @@ Last commit: `1148eae` (Lessons 17–20). Since then:
 
 - **Lesson 21:** `@nestjs/passport`, `passport`, `passport-jwt`, `@types/passport-jwt` added (`package.json` + lock); new in `src/auth/`: `jwt.strategy.ts`, `jwt-auth.guard.ts`, `roles.guard.ts`, `auth-user.ts`, three decorators, `guards.spec.ts`; `GET /api/auth/me`; two `APP_GUARD`s in `app.module.ts`; `@Public()` on app, health, register and login; `@Roles()` on the Patient routes; `addBearerAuth()` in `swagger.ts`; `test/auth-helper.ts` + `test/access.e2e-spec.ts`; e2e tests now send tokens; lesson 21 + docs.
 
-All checks passed after Lesson 21: `tsc`, lint, `format:check`, unit 216/216, e2e 77/77, build. No test rows left in the database.
+- **Lesson 22:** `assertMayAccess()` + `user` parameter in `patient.service.ts`, `@CurrentUser()` in `patient.controller.ts`, both specs, `patientId` parameter in `test/auth-helper.ts`, ownership tests in `test/patient.e2e-spec.ts`; lesson 22 + docs.
+
+All checks passed after Lesson 22: `tsc`, lint, `format:check`, unit 219/219, e2e 80/80, build. No test rows left in the database.
 
 ### ⚠️ Known security gap
 
-Roles are checked, **ownership is not**: any patient can read or update any other patient by id, and a practitioner can read all patients. Roadmap item "Ownership checks in Patient service". Don't deploy before that.
+Patients are limited to their own record (Lesson 22), but **practitioners can read and search all patients**. Limiting them to patients they have appointments with needs the Appointment table (Phase 3 roadmap item). Don't deploy before that.
 
 ### 📝 Homework (optional, before the next lesson)
 
-1. [Lesson 21 "Try it yourself" + exercise](docs/lessons/21-guards-jwt-and-roles.md#try-it-yourself): use the Authorize button, get a 401 and a 403 on purpose, read another patient's record to see the ownership gap.
+1. [Lesson 22 "Try it yourself" + exercise](docs/lessons/22-ownership-checks.md#try-it-yourself): two patients in Swagger; design the Appointment check on paper.
+1. [Lesson 21 "Try it yourself" + exercise](docs/lessons/21-guards-jwt-and-roles.md#try-it-yourself): use the Authorize button, get a 401 and a 403 on purpose.
 1. [Lesson 20 "Try it yourself" + exercise](docs/lessons/20-register-login-jwt.md#try-it-yourself): register + login with curl, read the token on jwt.io, time unknown vs known email logins, a 10 s token.
 1. [Lesson 19 "Try it yourself" + exercise](docs/lessons/19-users-and-password-hashing.md#try-it-yourself): inspect the enum and indexes in `psql`, time a hash, find the salt in a hash string.
 1. [Lesson 18 "Try it yourself" + exercise](docs/lessons/18-body-validation.md#try-it-yourself): fix a bad body issue by issue, `z.object` vs `z.looseObject`, write the `class-validator` DTO on paper.
@@ -93,7 +97,7 @@ Roles are checked, **ownership is not**: any patient can read or update any othe
 
 ---
 
-## 4. Next step in detail: Lesson 22, Practitioner module
+## 4. Next step in detail: Lesson 23, Practitioner module
 
 Roadmap item: *Practitioner module (same pattern as Patient)*.
 
@@ -103,7 +107,7 @@ Roadmap item: *Practitioner module (same pattern as Patient)*.
 - `@Roles()` on every route (see `docs/API_SPEC.md`); `practitionerId` in the JWT payload, `AuthUser`, login and `/me` responses.
 - Decide what to share with Patient: copy first, extract only what is really identical.
 
-After that: admin endpoint for practitioner accounts, ownership checks, seed script (the first admin account).
+After that: admin endpoint for practitioner accounts, seed script (the first admin account).
 
 ## 5. Decisions made so far (and why)
 
@@ -129,7 +133,7 @@ After that: admin endpoint for practitioner accounts, ownership checks, seed scr
 | Bodies validated with **Zod schemas** + Nest's built-in **`StandardSchemaValidationPipe`** (global, `APP_PIPE`), `@Body({ schema })`; `z.looseObject` keeps unchecked FHIR fields; no `class-validator`; PUT requires the same fields as POST (full replace) | [ADR-012](docs/DECISIONS.md), [Lesson 18](docs/lessons/18-body-validation.md) |
 | **argon2id** for passwords (not bcrypt: OWASP first choice, no 72-byte limit, no install script needed), plain `hashPassword`/`verifyPassword`; `Role` values **lowercase**; `User.patientId` one-to-one with `onDelete: Restrict`; hash hidden with Prisma `omit`; duplicates detected by the unique index (P2002 → 409), never find-then-create | [ADR-013](docs/DECISIONS.md), [Lesson 19](docs/lessons/19-users-and-password-hashing.md) |
 | **Register returns a token** (same shape as login); **1 h** tokens, no refresh tokens yet; payload `{ sub, role, patientId }` only; `JWT_SECRET` has no default (32+ chars); Patient + User created in **one interactive transaction** via an optional `tx` param on each service's `create`; login: same 401 message + dummy-hash timing for unknown emails; password 12–128 chars, no composition rules; login rate limiting later | [Lesson 20](docs/lessons/20-register-login-jwt.md) |
-| Guards are **global** (`APP_GUARD`, JWT first, then roles) and routes opt out with `@Public()`: closed by default; **Passport** strategy pinned to HS256; guards trust the token and make no DB query (role changes apply when the token expires, max 1 h); `/me` does read the DB; `POST /fhir/Patient` is **admin only**; ownership checks go in services, not guards | [Lesson 21](docs/lessons/21-guards-jwt-and-roles.md) |
+| Guards are **global** (`APP_GUARD`, JWT first, then roles) and routes opt out with `@Public()`: closed by default; **Passport** strategy pinned to HS256; guards trust the token and make no DB query (role changes apply when the token expires, max 1 h); `/me` does read the DB; `POST /fhir/Patient` is **admin only**; ownership checks go in services, not guards, with `user` as a **required** parameter, and answer 403 before querying | [Lesson 21](docs/lessons/21-guards-jwt-and-roles.md) |
 | Health check hand-written (no `@nestjs/terminus`); full path `api/health` on the controller, **no global prefix** (FHIR stays under `/fhir`) | [Lesson 05](docs/lessons/05-health-endpoint.md) |
 | API runs on **3001** (Next.js will use 3000); default now lives in `env.schema.ts` | `apps/api/src/config/env.schema.ts` |
 | Ports bound to `127.0.0.1` only | `docker-compose.yml` |

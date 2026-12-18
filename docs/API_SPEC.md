@@ -26,7 +26,7 @@ Roles: **P** = patient, **D** = practitioner (doctor), **A** = admin. "Own" mean
 | GET | `/fhir/Patient?name=&birthdate=&gender=` | D (limited to own patients), A |
 | PUT | `/fhir/Patient/:id` | P (own), A |
 
-> Roles are enforced. The "own" and "has appointment with" limits are **not yet**: see "Ownership checks" in the roadmap.
+> Roles and the patient "own" limit are enforced (**403**, also for ids that don't exist). The practitioner limits are **not yet**: they need Appointments (Phase 3).
 
 ### Practitioner
 | Method | Path | Who |

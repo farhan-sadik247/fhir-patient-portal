@@ -228,6 +228,46 @@ describe('/fhir/Patient (e2e)', () => {
     });
   });
 
+  describe('ownership (patient A and patient B)', () => {
+    it('A can read and update A', async () => {
+      const a = (await createPatient()).body;
+      const asA = await loginAs(app, 'patient', a.id as string);
+
+      await asA.get(`/fhir/Patient/${a.id}`).expect(200);
+      await asA
+        .put(`/fhir/Patient/${a.id}`)
+        .send({ ...newPatient, id: a.id })
+        .expect(200);
+    });
+
+    it('A gets 403 on B, and B stays unchanged', async () => {
+      const a = (await createPatient()).body;
+      const b = (await createPatient()).body;
+      const asA = await loginAs(app, 'patient', a.id as string);
+
+      const read = await asA
+        .get(`/fhir/Patient/${b.id}`)
+        .expect(403)
+        .expect('Content-Type', FHIR_JSON);
+      expect(read.body.issue[0].code).toBe('forbidden');
+      expect(JSON.stringify(read.body)).not.toContain('E2etest');
+
+      await asA
+        .put(`/fhir/Patient/${b.id}`)
+        .send({ ...newPatient, id: b.id, gender: 'other' })
+        .expect(403);
+      const after = await api.get(`/fhir/Patient/${b.id}`).expect(200);
+      expect(after.body).toEqual(b);
+    });
+
+    it('same 403 for an id that does not exist (no hint)', async () => {
+      const a = (await createPatient()).body;
+      const asA = await loginAs(app, 'patient', a.id as string);
+
+      await asA.get(`/fhir/Patient/${UNKNOWN_ID}`).expect(403);
+    });
+  });
+
   describe('GET ?search', () => {
     // Four known patients. Your dev database may hold others (from curl), so
     // every search below also sends `_id=<these four>` to stay predictable.

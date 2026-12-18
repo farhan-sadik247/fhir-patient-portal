@@ -28,6 +28,7 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 19 | [Users and password hashing](19-users-and-password-hashing.md) | User model, password hashing | Hashing vs encryption, salt, cost factor, argon2id vs bcrypt (72-byte limit), constant-time compare, Prisma `enum` and one-to-one relation (`@unique`, `onDelete: Restrict`), `omit`, unique index as the source of truth (P2002 → 409), P2002 shape with driver adapters, email normalisation, a module with no controller |
 | 20 | [Register, login and JWT](20-register-login-jwt.md) | Register (patient) and login, JWT | JWT structure (signed, not encrypted), `sub`/`iat`/`exp`, `@nestjs/jwt` + `JwtModule.registerAsync` (`useFactory` + `inject`), secrets in env, interactive `$transaction` across services (optional `tx` param), rollback, user enumeration (same message + dummy hash), `@HttpCode`, Zod `templateLiteral`, proving a test by breaking the code |
 | 21 | [Guards, `@Public()` and `@Roles()`](21-guards-jwt-and-roles.md) | `JwtAuthGuard` + `@Public()`; `RolesGuard` + `@Roles()` | Guards and where they run, 401 vs 403, Passport JWT strategy, `APP_GUARD` order, `SetMetadata` + `Reflector`, `createParamDecorator`, closed by default, `alg: none`, role checks vs ownership checks |
+| 22 | [Ownership checks](22-ownership-checks.md) | Ownership checks in Patient service | Role vs ownership, IDOR / BOLA, why the service and not a guard, required `user` parameter, 403 before the query (no hint about which ids exist), testing with two users |
 
 ## How to revise
 

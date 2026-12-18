@@ -1,5 +1,6 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { Patient as FhirPatient } from '@medplum/fhirtypes';
+import type { AuthUser } from '../../auth/auth-user.js';
 import {
   Prisma,
   type Patient as PatientRow,
@@ -9,6 +10,11 @@ import { parsePatientSearch } from './patient-search.js';
 import { PatientService } from './patient.service.js';
 
 const ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+const OTHER_ID = '11111111-1111-4111-8111-111111111111';
+
+const ADMIN: AuthUser = { userId: 'u-admin', role: 'admin', patientId: null };
+/** The patient whose own record is ID. */
+const OWNER: AuthUser = { userId: 'u-owner', role: 'patient', patientId: ID };
 
 /** A row as Prisma would return it. */
 function makeRow(overrides: Partial<PatientRow> = {}): PatientRow {
@@ -98,7 +104,7 @@ describe('PatientService', () => {
     it('returns the patient when the row exists', async () => {
       prisma.patient.findUnique.mockResolvedValue(makeRow());
 
-      const result = await service.findById(ID);
+      const result = await service.findById(ID, ADMIN);
 
       expect(prisma.patient.findUnique).toHaveBeenCalledWith({
         where: { id: ID },
@@ -109,9 +115,38 @@ describe('PatientService', () => {
     it('throws NotFoundException when there is no row', async () => {
       prisma.patient.findUnique.mockResolvedValue(null);
 
-      await expect(service.findById(ID)).rejects.toThrow(
+      await expect(service.findById(ID, ADMIN)).rejects.toThrow(
         new NotFoundException(`Patient/${ID} not found`),
       );
+    });
+  });
+
+  describe('ownership', () => {
+    const body: FhirPatient = { resourceType: 'Patient' };
+
+    it('a patient can read and update their own record', async () => {
+      prisma.patient.findUnique.mockResolvedValue(makeRow());
+      prisma.patient.update.mockResolvedValue(makeRow({ versionId: 2 }));
+
+      expect((await service.findById(ID, OWNER)).id).toBe(ID);
+      expect((await service.update(ID, body, OWNER)).id).toBe(ID);
+    });
+
+    it.each<[string, AuthUser]>([
+      ['another patient', { ...OWNER, patientId: OTHER_ID }],
+      [
+        'a patient account with no linked Patient',
+        { ...OWNER, patientId: null },
+      ],
+    ])('403 for %s, without touching the database', async (_, user) => {
+      await expect(service.findById(ID, user)).rejects.toThrow(
+        ForbiddenException,
+      );
+      await expect(service.update(ID, body, user)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(prisma.patient.findUnique).not.toHaveBeenCalled();
+      expect(prisma.patient.update).not.toHaveBeenCalled();
     });
   });
 
@@ -149,10 +184,14 @@ describe('PatientService', () => {
         makeRow({ versionId: 2, gender: 'other' }),
       );
 
-      const result = await service.update(ID, {
-        resourceType: 'Patient',
-        gender: 'other',
-      });
+      const result = await service.update(
+        ID,
+        {
+          resourceType: 'Patient',
+          gender: 'other',
+        },
+        ADMIN,
+      );
 
       expect(prisma.patient.update).toHaveBeenCalledWith({
         where: { id: ID },
@@ -168,7 +207,7 @@ describe('PatientService', () => {
       prisma.patient.update.mockRejectedValue(recordNotFoundError());
 
       await expect(
-        service.update(ID, { resourceType: 'Patient' }),
+        service.update(ID, { resourceType: 'Patient' }, ADMIN),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
@@ -177,7 +216,7 @@ describe('PatientService', () => {
       prisma.patient.update.mockRejectedValue(boom);
 
       await expect(
-        service.update(ID, { resourceType: 'Patient' }),
+        service.update(ID, { resourceType: 'Patient' }, ADMIN),
       ).rejects.toBe(boom);
     });
   });

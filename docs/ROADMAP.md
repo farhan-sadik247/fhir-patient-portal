@@ -40,7 +40,7 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 - [x] `RolesGuard` + `@Roles()`
 - [ ] Practitioner module (same pattern as Patient)
 - [ ] Admin endpoint to create practitioner accounts
-- [ ] Ownership checks in Patient service (patient sees only self)
+- [x] Ownership checks in Patient service (patient sees only self)
 - [ ] Seed script with fake users
 
 ## Phase 3: Appointments and Encounters (week 4)
@@ -51,6 +51,7 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 - [ ] Patient cancel flow
 - [ ] Encounter module; finishing an encounter sets appointment `fulfilled` (in one transaction)
 - [ ] Search by `patient`, `practitioner`, `date` (with `ge`/`le`), `status`
+- [ ] Practitioners read and search only patients they have appointments with
 - [ ] Tests for overlap and access rules
 
 ## Phase 4: Prescriptions, Results and Reminders (week 5–6)

@@ -1,5 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Patient as FhirPatient } from '@medplum/fhirtypes';
+import type { AuthUser } from '../../auth/auth-user.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { toFhirPatient, toPatientData } from './patient.mapper.js';
@@ -54,8 +59,9 @@ export class PatientService {
     return toFhirPatient(row);
   }
 
-  /** FHIR read: the current version, or 404. */
-  async findById(id: string): Promise<FhirPatient> {
+  /** FHIR read: the current version, or 404. Patients: only their own (403). */
+  async findById(id: string, user: AuthUser): Promise<FhirPatient> {
+    assertMayAccess(id, user);
     const row = await this.prisma.patient.findUnique({ where: { id } });
     if (!row) {
       throw notFound(id);
@@ -92,9 +98,16 @@ export class PatientService {
    * another request could change the row) and needs one round trip. If the
    * row doesn't exist, Prisma throws error P2025, which we turn into a 404.
    *
+   * Patients may only update their own record (403).
+   *
    * No "create on PUT": our server assigns ids, so an unknown id is a 404.
    */
-  async update(id: string, patient: FhirPatient): Promise<FhirPatient> {
+  async update(
+    id: string,
+    patient: FhirPatient,
+    user: AuthUser,
+  ): Promise<FhirPatient> {
+    assertMayAccess(id, user);
     try {
       const row = await this.prisma.patient.update({
         where: { id },
@@ -111,6 +124,22 @@ export class PatientService {
       }
       throw error; // Anything else is unexpected: let the filter log it as a 500.
     }
+  }
+}
+
+/**
+ * Ownership check: a patient may only touch the Patient linked to their
+ * account. RolesGuard can't do this: it knows the role, not whose record it is.
+ *
+ * Runs BEFORE the query, so the answer is 403 whether or not the id exists,
+ * and the response doesn't reveal which ids are real.
+ *
+ * Practitioners pass for now. "Only patients they have appointments with"
+ * needs the Appointment table (Phase 3).
+ */
+function assertMayAccess(id: string, user: AuthUser): void {
+  if (user.role === 'patient' && user.patientId !== id) {
+    throw new ForbiddenException('You can only access your own Patient record');
   }
 }
 
