@@ -9,4 +9,6 @@ export interface AuthUser {
   role: Role;
   /** The linked FHIR Patient; null for practitioners and admins. */
   patientId: string | null;
+  /** The linked FHIR Practitioner; null for patients and admins. */
+  practitionerId: string | null;
 }

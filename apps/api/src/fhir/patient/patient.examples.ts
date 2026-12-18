@@ -1,9 +1,5 @@
-import type {
-  Bundle,
-  OperationOutcome,
-  OperationOutcomeIssue,
-  Patient as FhirPatient,
-} from '@medplum/fhirtypes';
+import type { Bundle, Patient as FhirPatient } from '@medplum/fhirtypes';
+import { outcomeExample } from '../common/swagger-examples.js';
 
 /**
  * Example JSON for Swagger (see patient.controller.ts).
@@ -57,45 +53,15 @@ export const patientBundleExample: Bundle<FhirPatient> = {
   ],
 };
 
-/** One issue per message, like the real FhirExceptionFilter. */
-function outcome(
-  code: OperationOutcomeIssue['code'],
-  ...messages: string[]
-): OperationOutcome {
-  return {
-    resourceType: 'OperationOutcome',
-    issue: messages.map((diagnostics) => ({
-      severity: 'error',
-      code,
-      diagnostics,
-    })),
-  };
-}
-
 /** Real output of patientSchema for a body with three problems. */
-export const badRequestExample = outcome(
+export const badRequestExample = outcomeExample(
   'invalid',
   'name.0: needs a family or a given name',
   'gender: Invalid option: expected one of "male"|"female"|"other"|"unknown"',
   'birthDate: must be a real date as YYYY, YYYY-MM or YYYY-MM-DD',
 );
 
-export const unauthorizedExample = outcome('login', 'Unauthorized');
-
-export const forbiddenExample = outcome(
-  'forbidden',
-  'Your role is not allowed to do this',
-);
-
-export const notFoundExample = outcome(
+export const notFoundExample = outcomeExample(
   'not-found',
   `Patient/${EXAMPLE_ID} not found`,
 );
-
-/**
- * OpenAPI `content` for a FHIR JSON response:
- * `{ 'application/fhir+json': { example } }`. Keeps the decorators short.
- */
-export function fhirJson(example: object) {
-  return { 'application/fhir+json': { schema: { type: 'object' }, example } };
-}

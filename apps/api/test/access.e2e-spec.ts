@@ -8,7 +8,12 @@ import type { Role } from './../src/generated/prisma/client.js';
 import { loginAs, tokenFor } from './auth-helper.js';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
-const PAYLOAD = { sub: UNKNOWN_ID, role: 'admin', patientId: null };
+const PAYLOAD = {
+  sub: UNKNOWN_ID,
+  role: 'admin',
+  patientId: null,
+  practitionerId: null,
+};
 
 // Needs Postgres running. Writes nothing: every request is refused, is a
 // read, or has an invalid body.
@@ -130,7 +135,7 @@ describe('Access rules (e2e)', () => {
       const api = await loginAs(
         app,
         role,
-        role === 'patient' ? UNKNOWN_ID : null,
+        role === 'patient' ? { patientId: UNKNOWN_ID } : {},
       );
       const req = api[method](path);
       await (method === 'get' ? req : req.send({})).expect(status);

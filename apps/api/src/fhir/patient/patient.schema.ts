@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import type { Patient as FhirPatient } from '@medplum/fhirtypes';
-import { parsePartialDate } from '../common/search-params.js';
+import {
+  contactPoint,
+  fhirDate,
+  humanName,
+} from '../common/datatypes.schema.js';
 import { GENDERS } from './patient-search.js';
 
 /**
@@ -16,66 +20,6 @@ import { GENDERS } from './patient-search.js';
  * silently drop unknown keys, and we'd lose data the client sent.
  * Full FHIR validation is out of scope (ADR-003).
  */
-
-/** https://hl7.org/fhir/R4/valueset-name-use.html */
-const NAME_USES = [
-  'usual',
-  'official',
-  'temp',
-  'nickname',
-  'anonymous',
-  'old',
-  'maiden',
-] as const;
-
-/** https://hl7.org/fhir/R4/valueset-contact-point-system.html */
-const CONTACT_SYSTEMS = [
-  'phone',
-  'fax',
-  'email',
-  'pager',
-  'url',
-  'sms',
-  'other',
-] as const;
-
-/** https://hl7.org/fhir/R4/valueset-contact-point-use.html */
-const CONTACT_USES = ['home', 'work', 'temp', 'old', 'mobile'] as const;
-
-/** FHIR strings must not be empty. https://hl7.org/fhir/R4/datatypes.html#string */
-export const fhirString = z
-  .string()
-  .trim()
-  .min(1, { error: 'must not be empty' });
-
-/**
- * FHIR `date`: YYYY, YYYY-MM or YYYY-MM-DD, and a real date (no Feb 30).
- * https://hl7.org/fhir/R4/datatypes.html#date
- * parsePartialDate is the same check the birthdate search uses (Lesson 15).
- */
-export const fhirDate = z
-  .string()
-  .refine((value) => !!parsePartialDate(value), {
-    error: 'must be a real date as YYYY, YYYY-MM or YYYY-MM-DD',
-  });
-
-/** https://hl7.org/fhir/R4/datatypes.html#HumanName */
-const humanName = z
-  .looseObject({
-    use: z.enum(NAME_USES).optional(),
-    family: fhirString.optional(),
-    given: z.array(fhirString).optional(),
-  })
-  .refine((name) => name.family || (name.given?.length ?? 0) > 0, {
-    error: 'needs a family or a given name',
-  });
-
-/** https://hl7.org/fhir/R4/datatypes.html#ContactPoint */
-const contactPoint = z.looseObject({
-  system: z.enum(CONTACT_SYSTEMS).optional(),
-  value: fhirString.optional(),
-  use: z.enum(CONTACT_USES).optional(),
-});
 
 export const patientSchema = z.looseObject({
   resourceType: z.literal('Patient', {

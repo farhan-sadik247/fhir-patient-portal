@@ -27,7 +27,7 @@ describe('Swagger /docs (e2e)', () => {
     expect(res.headers['content-type']).toMatch(/^text\/html/);
   });
 
-  it('GET /docs-json lists the Patient and Health endpoints', async () => {
+  it('GET /docs-json lists the FHIR and Health endpoints', async () => {
     const res = await request(app.getHttpServer())
       .get('/docs-json')
       .expect(200);
@@ -38,6 +38,8 @@ describe('Swagger /docs (e2e)', () => {
       expect.arrayContaining([
         '/fhir/Patient',
         '/fhir/Patient/{id}',
+        '/fhir/Practitioner',
+        '/fhir/Practitioner/{id}',
         '/api/health',
       ]),
     );

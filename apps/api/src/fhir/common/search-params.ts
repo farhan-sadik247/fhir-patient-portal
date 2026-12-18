@@ -131,6 +131,29 @@ export function parseTokenParam(
   );
 }
 
+/** A yes/no token: `active=true`. Anything but true/false → 400. */
+export function parseBooleanParam(param: SearchParam): AndOr<boolean> {
+  return parseTokenParam(param, ['true', 'false']).map((group) =>
+    group.map((code) => code === 'true'),
+  );
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * `_id`. Our ids are UUIDs. A non-UUID would reach Postgres as an error
+ * (P2007, Lesson 13), so it's a 400 here, the same as `GET /fhir/Patient/xyz`.
+ */
+export function parseIdParam(param: SearchParam): AndOr<string> {
+  const ids = parseTokenParam(param);
+  for (const id of ids.flat()) {
+    if (!UUID.test(id)) {
+      throw new BadRequestException(`Invalid _id "${id}": expected a UUID`);
+    }
+  }
+  return ids;
+}
+
 // ── date parameters ─────────────────────────────────────────────────────────
 
 /**

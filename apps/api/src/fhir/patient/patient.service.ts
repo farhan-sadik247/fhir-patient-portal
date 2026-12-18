@@ -7,6 +7,7 @@ import type { Patient as FhirPatient } from '@medplum/fhirtypes';
 import type { AuthUser } from '../../auth/auth-user.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { isRecordNotFound } from '../common/prisma-errors.js';
 import { toFhirPatient, toPatientData } from './patient.mapper.js';
 import type { PatientSearch } from './patient-search.js';
 import { buildPatientWhere } from './patient-where.js';
@@ -145,12 +146,4 @@ function assertMayAccess(id: string, user: AuthUser): void {
 
 function notFound(id: string): NotFoundException {
   return new NotFoundException(`Patient/${id} not found`);
-}
-
-/** Prisma's "an operation needed a record that was not found" error. */
-function isRecordNotFound(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2025'
-  );
 }

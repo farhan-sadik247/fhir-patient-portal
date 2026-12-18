@@ -14,6 +14,7 @@ import { validateEnv } from './config/env.schema.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PatientModule } from './fhir/patient/patient.module.js';
+import { PractitionerModule } from './fhir/practitioner/practitioner.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
 import { RolesGuard } from './auth/roles.guard.js';
@@ -37,6 +38,8 @@ import {
     HealthModule,
     // /fhir/Patient
     PatientModule,
+    // /fhir/Practitioner
+    PractitionerModule,
     // /api/auth/register, /api/auth/login, /api/auth/me
     AuthModule,
   ],

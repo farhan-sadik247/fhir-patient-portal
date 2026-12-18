@@ -61,6 +61,7 @@ describe('UsersService', () => {
     it.each([
       ['User_email_key', 'An account with this email already exists'],
       ['User_patientId_key', 'This patient already has an account'],
+      ['User_practitionerId_key', 'This practitioner already has an account'],
     ])('turns a duplicate (%s) into 409 Conflict', async (index, message) => {
       prisma.user.create.mockRejectedValue(uniqueViolation(index));
 

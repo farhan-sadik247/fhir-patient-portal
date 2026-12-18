@@ -1,10 +1,10 @@
-import { BadRequestException } from '@nestjs/common';
 import {
   type AndOr,
   type DateBound,
   type SearchQuery,
   type StringMatch,
   parseDateParam,
+  parseIdParam,
   parsePaging,
   parseStringParam,
   parseTokenParam,
@@ -13,8 +13,6 @@ import {
 
 /** Codes from https://hl7.org/fhir/R4/valueset-administrative-gender.html */
 export const GENDERS = ['male', 'female', 'other', 'unknown'] as const;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * A parsed, checked Patient search. Every field is AND-of-ORs (see AndOr);
@@ -64,7 +62,7 @@ export function parsePatientSearch(query: SearchQuery): PatientSearch {
   for (const param of params) {
     switch (param.name) {
       case '_id':
-        search.ids.push(...parseIdParam(parseTokenParam(param)));
+        search.ids.push(...parseIdParam(param));
         break;
       case 'name':
         search.names.push(...parseStringParam(param));
@@ -91,17 +89,4 @@ export function parsePatientSearch(query: SearchQuery): PatientSearch {
   }
 
   return search;
-}
-
-/**
- * Our ids are UUIDs. A non-UUID would reach Postgres as an error (P2007,
- * Lesson 13), so it's a 400 here, the same as `GET /fhir/Patient/xyz`.
- */
-function parseIdParam(ids: AndOr<string>): AndOr<string> {
-  for (const id of ids.flat()) {
-    if (!UUID.test(id)) {
-      throw new BadRequestException(`Invalid _id "${id}": expected a UUID`);
-    }
-  }
-  return ids;
 }

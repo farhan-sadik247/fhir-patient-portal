@@ -17,6 +17,8 @@ export interface CreateUserInput {
   role: Role;
   /** The linked FHIR Patient, for patient-role users. */
   patientId?: string;
+  /** The linked FHIR Practitioner, for practitioner-role users. */
+  practitionerId?: string;
 }
 
 /** Prisma `omit`: leave the hash out of query results. */
@@ -49,6 +51,7 @@ export class UsersService {
           passwordHash,
           role: input.role,
           patientId: input.patientId,
+          practitionerId: input.practitionerId,
         },
         omit: WITHOUT_HASH,
       });
@@ -64,6 +67,9 @@ export class UsersService {
       }
       if (index === 'User_patientId_key') {
         throw new ConflictException('This patient already has an account');
+      }
+      if (index === 'User_practitionerId_key') {
+        throw new ConflictException('This practitioner already has an account');
       }
       throw error;
     }

@@ -35,6 +35,7 @@ const AUTH_RESPONSE_EXAMPLE: AuthResponse = {
     id: '0b7e7c1a-2f4d-4c55-9a1e-3d2c1b0a9f8e',
     role: 'patient',
     patientId: '3f2b8c1e-5a7d-4e2f-9b1a-6c4d8e2f1a3b',
+    practitionerId: null,
   },
 };
 

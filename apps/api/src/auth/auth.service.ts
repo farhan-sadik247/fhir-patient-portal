@@ -18,18 +18,19 @@ export interface JwtPayload {
   sub: string;
   role: Role;
   patientId: string | null;
+  practitionerId: string | null;
 }
 
 /** Response of register and login. */
 export interface AuthResponse {
   accessToken: string;
-  user: { id: string; role: Role; patientId: string | null };
+  user: Pick<PublicUser, 'id' | 'role' | 'patientId' | 'practitionerId'>;
 }
 
 /** Response of GET /api/auth/me. */
 export type MeResponse = Pick<
   PublicUser,
-  'id' | 'email' | 'role' | 'patientId'
+  'id' | 'email' | 'role' | 'patientId' | 'practitionerId'
 >;
 
 const INVALID_LOGIN = 'Invalid email or password';
@@ -103,25 +104,22 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException();
     }
-    const { id, email, role, patientId } = user;
-    return { id, email, role, patientId };
+    const { id, email, role, patientId, practitionerId } = user;
+    return { id, email, role, patientId, practitionerId };
   }
 
-  private async issueToken(user: {
-    id: string;
-    role: Role;
-    patientId: string | null;
-  }): Promise<AuthResponse> {
-    const payload: JwtPayload = {
-      sub: user.id,
-      role: user.role,
-      patientId: user.patientId,
-    };
+  private async issueToken({
+    id,
+    role,
+    patientId,
+    practitionerId,
+  }: AuthResponse['user']): Promise<AuthResponse> {
+    const payload: JwtPayload = { sub: id, role, patientId, practitionerId };
     // Secret and lifetime come from JwtModule.registerAsync (auth.module.ts).
     const accessToken = await this.jwtService.signAsync(payload);
     return {
       accessToken,
-      user: { id: user.id, role: user.role, patientId: user.patientId },
+      user: { id, role, patientId, practitionerId },
     };
   }
 

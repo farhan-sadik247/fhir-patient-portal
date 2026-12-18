@@ -8,7 +8,12 @@ import { PatientController } from './patient.controller.js';
 import type { PatientService } from './patient.service.js';
 
 const ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
-const USER: AuthUser = { userId: 'u1', role: 'patient', patientId: ID };
+const USER: AuthUser = {
+  userId: 'u1',
+  role: 'patient',
+  patientId: ID,
+  practitionerId: null,
+};
 
 const saved: FhirPatient = {
   resourceType: 'Patient',

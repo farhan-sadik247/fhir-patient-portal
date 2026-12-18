@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-18
 **Current phase:** Phase 2 (Auth and Practitioner)
-**Next step:** Lesson 23, Practitioner module (see section 4)
+**Next step:** Lesson 24, admin endpoint to create practitioner accounts (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -61,6 +61,7 @@ End of day: `docker compose down` (keeps your data).
 | `POST /api/auth/register` (Patient + User in one `$transaction`, 201 + token) and `POST /api/auth/login` (200 + token; same 401 + dummy hash for unknown email); `@nestjs/jwt` via `registerAsync`; `JWT_SECRET`/`JWT_EXPIRES_IN` env; optional `tx` on `PatientService.create`/`UsersService.create`; 8 unit + 6 e2e tests | ✅ committed | [20 Register, login and JWT](docs/lessons/20-register-login-jwt.md) |
 | Global `JwtAuthGuard` (Passport `JwtStrategy`) + `@Public()`; global `RolesGuard` + `@Roles()`, set on the Patient routes; `@CurrentUser()`; `GET /api/auth/me`; Swagger Authorize button; 12 unit + 23 e2e tests | ✅ **not committed yet** (see section 3) | [21 Guards](docs/lessons/21-guards-jwt-and-roles.md) |
 | Ownership: patients read/update only their own Patient (`assertMayAccess()` in `PatientService`, `user` is a required parameter, 403 before the query); 3 unit + 3 e2e tests | ✅ **not committed yet** (see section 3) | [22 Ownership checks](docs/lessons/22-ownership-checks.md) |
+| Practitioner module: model + migration `20261218125557_add_practitioner`, `GET /:id`, search (`_id`, `name`, `active`), `PUT` (self or admin), `practitionerId` in the token; shared code in `fhir/common`; 38 unit + 16 e2e tests | ✅ **not committed yet** (see section 3) | [23 Practitioner module](docs/lessons/23-practitioner-module.md) |
 
 ## 3. What's NOT done yet
 
@@ -72,7 +73,9 @@ Last commit: `1148eae` (Lessons 17–20). Since then:
 
 - **Lesson 22:** `assertMayAccess()` + `user` parameter in `patient.service.ts`, `@CurrentUser()` in `patient.controller.ts`, both specs, `patientId` parameter in `test/auth-helper.ts`, ownership tests in `test/patient.e2e-spec.ts`; lesson 22 + docs.
 
-All checks passed after Lesson 22: `tsc`, lint, `format:check`, unit 219/219, e2e 80/80, build. No test rows left in the database.
+- **Lesson 23:** all of `src/fhir/practitioner/`, `PractitionerModule` in `AppModule`, `test/practitioner.e2e-spec.ts`, more shared code in `fhir/common` (`name-columns.ts`, `datatypes.schema.ts`, `swagger-examples.ts`), lesson 23 + docs; `Practitioner` model + `User.practitionerId` (migration `20261218125557_add_practitioner`, **already applied** to your dev DB); `practitionerId` in the token, `AuthUser`, login and `/me`; `src/fhir/practitioner/practitioner-search.ts` + `practitioner-where.ts` + spec; shared code moved to `fhir/common` (`name-where.ts`, `prisma-errors.ts`, `parseIdParam`, `parseBooleanParam`).
+
+All checks passed after Lesson 23: `tsc`, lint, `format:check`, unit 259/259, e2e 96/96, build. No test rows left in the database.
 
 ### ⚠️ Known security gap
 
@@ -80,6 +83,7 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ### 📝 Homework (optional, before the next lesson)
 
+1. [Lesson 23 "Try it yourself" + exercise](docs/lessons/23-practitioner-module.md#try-it-yourself): add a doctor in prisma studio and find them in Swagger; add the `family` search parameter.
 1. [Lesson 22 "Try it yourself" + exercise](docs/lessons/22-ownership-checks.md#try-it-yourself): two patients in Swagger; design the Appointment check on paper.
 1. [Lesson 21 "Try it yourself" + exercise](docs/lessons/21-guards-jwt-and-roles.md#try-it-yourself): use the Authorize button, get a 401 and a 403 on purpose.
 1. [Lesson 20 "Try it yourself" + exercise](docs/lessons/20-register-login-jwt.md#try-it-yourself): register + login with curl, read the token on jwt.io, time unknown vs known email logins, a 10 s token.
@@ -97,17 +101,17 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ---
 
-## 4. Next step in detail: Lesson 23, Practitioner module
+## 4. Next step in detail: Lesson 24, admin endpoint for practitioner accounts
 
-Roadmap item: *Practitioner module (same pattern as Patient)*.
+Roadmap item: *Admin endpoint to create practitioner accounts* (`POST /api/admin/practitioners`, admin only).
 
-- Good candidate for **"I'll write it"**: it repeats Lessons 11–18 with a new resource.
-- Prisma `Practitioner` model + migration, optional `User.practitionerId` (one-to-one, like `patientId`).
-- Mapper, Zod schema, service, controller, module, search parameters: check `docs/FHIR_GUIDE.md` and `docs/DATA_MODEL.md`.
-- `@Roles()` on every route (see `docs/API_SPEC.md`); `practitionerId` in the JWT payload, `AuthUser`, login and `/me` responses.
-- Decide what to share with Patient: copy first, extract only what is really identical.
+- Creates Practitioner + User (role `practitioner`, `practitionerId`) in **one transaction**, like register in Lesson 20.
+- Needs `PractitionerService.create(practitioner, tx)` and `exports: [PractitionerService]` in `PractitionerModule`. `UsersService.create` already accepts `practitionerId` (duplicate → 409).
+- Decide: who sets the first password? Simplest: the admin sends an initial one (no "must change it" flow yet).
+- New `AdminModule` with `@Roles('admin')` on the controller class.
+- Not a login: it returns the new account, **not** a token.
 
-After that: admin endpoint for practitioner accounts, seed script (the first admin account).
+After that: seed script (the first admin account, 3 practitioners, 10 patients).
 
 ## 5. Decisions made so far (and why)
 
@@ -134,6 +138,7 @@ After that: admin endpoint for practitioner accounts, seed script (the first adm
 | **argon2id** for passwords (not bcrypt: OWASP first choice, no 72-byte limit, no install script needed), plain `hashPassword`/`verifyPassword`; `Role` values **lowercase**; `User.patientId` one-to-one with `onDelete: Restrict`; hash hidden with Prisma `omit`; duplicates detected by the unique index (P2002 → 409), never find-then-create | [ADR-013](docs/DECISIONS.md), [Lesson 19](docs/lessons/19-users-and-password-hashing.md) |
 | **Register returns a token** (same shape as login); **1 h** tokens, no refresh tokens yet; payload `{ sub, role, patientId }` only; `JWT_SECRET` has no default (32+ chars); Patient + User created in **one interactive transaction** via an optional `tx` param on each service's `create`; login: same 401 message + dummy-hash timing for unknown emails; password 12–128 chars, no composition rules; login rate limiting later | [Lesson 20](docs/lessons/20-register-login-jwt.md) |
 | Guards are **global** (`APP_GUARD`, JWT first, then roles) and routes opt out with `@Public()`: closed by default; **Passport** strategy pinned to HS256; guards trust the token and make no DB query (role changes apply when the token expires, max 1 h); `/me` does read the DB; `POST /fhir/Patient` is **admin only**; ownership checks go in services, not guards, with `user` as a **required** parameter, and answer 403 before querying | [Lesson 21](docs/lessons/21-guards-jwt-and-roles.md) |
+| Practitioner profiles are readable by **every logged-in user**; updates by the practitioner themself or an admin (allow-list check); **no `POST /fhir/Practitioner`**; code goes to `fhir/common` only when two resources need the same FHIR concept, services/controllers/mappers stay separate (no generic base class) | [Lesson 23](docs/lessons/23-practitioner-module.md) |
 | Health check hand-written (no `@nestjs/terminus`); full path `api/health` on the controller, **no global prefix** (FHIR stays under `/fhir`) | [Lesson 05](docs/lessons/05-health-endpoint.md) |
 | API runs on **3001** (Next.js will use 3000); default now lives in `env.schema.ts` | `apps/api/src/config/env.schema.ts` |
 | Ports bound to `127.0.0.1` only | `docker-compose.yml` |
@@ -148,6 +153,7 @@ After that: admin endpoint for practitioner accounts, seed script (the first adm
 - **Don't run `npm install prisma@latest`.** `latest` is currently an 8.0 release candidate. Upgrade all three Prisma packages together, on purpose.
 - **Line endings:** the repo forces LF (`.gitattributes`). If Prettier flags a file you just created, it's probably CRLF from VS Code: switch it to LF in the status bar, or run `npm run format`.
 - **e2e tests need Docker running** now (they connect to Postgres).
+- **`prisma migrate dev` needs a real terminal** when it has a warning to confirm (it works in yours; Claude's shell used `migrate diff` + `migrate deploy`).
 - **Watch mode doesn't watch `.env`.** After editing `.env`, stop `start:dev` (`Ctrl+C`) and start it again.
 - **Zod 4, not Zod 3.** Tutorials often show `z.string().url()` and `error.format()`; in Zod 4 it's `z.url()` and `z.prettifyError(error)`.
 - **ESM imports end in `.js`** even in `.ts` files: `import { AppService } from './app.service.js'`. Forgetting it gives "Cannot find module".

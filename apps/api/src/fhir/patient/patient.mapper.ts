@@ -4,16 +4,15 @@ import type {
   Patient as PatientRow,
 } from '../../generated/prisma/client.js';
 import { buildMeta } from '../common/meta.js';
+import { type NameColumns, toNameColumns } from '../common/name-columns.js';
 
 /**
  * The columns we write when a Patient is created or updated.
  * `id`, `versionId` and `lastUpdated` are not here: the database and the
  * service own those, never the client.
  */
-export interface PatientWriteData {
+export interface PatientWriteData extends NameColumns {
   resource: Prisma.InputJsonValue;
-  family: string | null;
-  given: string | null;
   birthDate: Date | null;
   gender: string | null;
   active: boolean;
@@ -53,26 +52,17 @@ export function toPatientData(patient: FhirPatient): PatientWriteData {
   delete resource.id;
   delete resource.meta;
 
-  const names = patient.name ?? [];
-
   return {
     // FHIR types are interfaces without an index signature, so TypeScript
     // won't treat them as Prisma's InputJsonValue even though they are plain
     // JSON. `as unknown as` says "trust me" on purpose (same as toFhirPatient).
     resource: resource as unknown as Prisma.InputJsonValue,
-    family: joinOrNull(names.map((name) => name.family)),
-    given: joinOrNull(names.flatMap((name) => name.given ?? [])),
+    ...toNameColumns(patient.name),
     birthDate: toDateOrNull(patient.birthDate),
     gender: patient.gender ?? null,
     // Same default as the column: a patient is active unless it says otherwise.
     active: patient.active ?? true,
   };
-}
-
-/** ["Hossain", undefined, "Khan"] → "Hossain Khan"; nothing left → null. */
-function joinOrNull(parts: (string | undefined)[]): string | null {
-  const words = parts.filter((part): part is string => Boolean(part?.trim()));
-  return words.length > 0 ? words.join(' ') : null;
 }
 
 /**

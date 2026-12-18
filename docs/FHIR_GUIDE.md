@@ -112,7 +112,9 @@ Required on create: `name` (at least one with `family` or `given`), `gender`, `b
   "qualification": [{ "code": { "text": "MBBS, FCPS (Medicine)" } }]
 }
 ```
-**Search params:** `_id`, `name`, `active`.
+Required: `name` (at least one with `family` or `given`). Each `qualification` needs a `code` with a `text` or a `coding`. `active` defaults to true.
+
+**Search params:** `_id` (UUID), `name` (string: matches family or given), `active` (token: `true` or `false`).
 
 ### 3. Appointment
 

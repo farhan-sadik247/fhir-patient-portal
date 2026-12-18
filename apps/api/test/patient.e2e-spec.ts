@@ -231,7 +231,9 @@ describe('/fhir/Patient (e2e)', () => {
   describe('ownership (patient A and patient B)', () => {
     it('A can read and update A', async () => {
       const a = (await createPatient()).body;
-      const asA = await loginAs(app, 'patient', a.id as string);
+      const asA = await loginAs(app, 'patient', {
+        patientId: a.id as string,
+      });
 
       await asA.get(`/fhir/Patient/${a.id}`).expect(200);
       await asA
@@ -243,7 +245,9 @@ describe('/fhir/Patient (e2e)', () => {
     it('A gets 403 on B, and B stays unchanged', async () => {
       const a = (await createPatient()).body;
       const b = (await createPatient()).body;
-      const asA = await loginAs(app, 'patient', a.id as string);
+      const asA = await loginAs(app, 'patient', {
+        patientId: a.id as string,
+      });
 
       const read = await asA
         .get(`/fhir/Patient/${b.id}`)
@@ -262,7 +266,9 @@ describe('/fhir/Patient (e2e)', () => {
 
     it('same 403 for an id that does not exist (no hint)', async () => {
       const a = (await createPatient()).body;
-      const asA = await loginAs(app, 'patient', a.id as string);
+      const asA = await loginAs(app, 'patient', {
+        patientId: a.id as string,
+      });
 
       await asA.get(`/fhir/Patient/${UNKNOWN_ID}`).expect(403);
     });

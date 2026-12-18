@@ -30,18 +30,20 @@ import { Roles } from '../../auth/roles.decorator.js';
 import type { Env } from '../../config/env.schema.js';
 import { buildBundle } from '../common/bundle.js';
 import { buildSearchLinks } from '../common/search-links.js';
+import {
+  fhirJson,
+  forbiddenExample,
+  unauthorizedExample,
+} from '../common/swagger-examples.js';
 import { parsePatientSearch } from './patient-search.js';
 import { patientSchema } from './patient.schema.js';
 import {
   badRequestExample,
-  fhirJson,
-  forbiddenExample,
   notFoundExample,
   patientBundleExample,
   patientCreateExample,
   patientExample,
   patientUpdateExample,
-  unauthorizedExample,
 } from './patient.examples.js';
 import { PatientService } from './patient.service.js';
 

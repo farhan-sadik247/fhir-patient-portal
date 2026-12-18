@@ -42,7 +42,7 @@ function contextFor(
   role?: Role,
 ): ExecutionContext {
   const request = {
-    user: role && { userId: 'u1', role, patientId: null },
+    user: role && { userId: 'u1', role, patientId: null, practitionerId: null },
   };
   return {
     getClass: () => controller,

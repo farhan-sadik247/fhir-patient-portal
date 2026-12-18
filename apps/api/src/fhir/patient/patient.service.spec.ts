@@ -12,9 +12,19 @@ import { PatientService } from './patient.service.js';
 const ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const OTHER_ID = '11111111-1111-4111-8111-111111111111';
 
-const ADMIN: AuthUser = { userId: 'u-admin', role: 'admin', patientId: null };
+const ADMIN: AuthUser = {
+  userId: 'u-admin',
+  role: 'admin',
+  patientId: null,
+  practitionerId: null,
+};
 /** The patient whose own record is ID. */
-const OWNER: AuthUser = { userId: 'u-owner', role: 'patient', patientId: ID };
+const OWNER: AuthUser = {
+  userId: 'u-owner',
+  role: 'patient',
+  patientId: ID,
+  practitionerId: null,
+};
 
 /** A row as Prisma would return it. */
 function makeRow(overrides: Partial<PatientRow> = {}): PatientRow {

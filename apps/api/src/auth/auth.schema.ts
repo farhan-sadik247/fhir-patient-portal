@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { fhirDate, fhirString } from '../fhir/patient/patient.schema.js';
+import { fhirDate, fhirString } from '../fhir/common/datatypes.schema.js';
 import { GENDERS } from '../fhir/patient/patient-search.js';
 
 /**

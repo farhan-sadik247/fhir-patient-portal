@@ -1,5 +1,5 @@
 import { parsePatientSearch } from './patient-search.js';
-import { buildPatientWhere, escapeLike } from './patient-where.js';
+import { buildPatientWhere } from './patient-where.js';
 
 /** Parse a query and build the where: tests read like URLs. */
 const whereFor = (query: Record<string, unknown>) =>
@@ -108,16 +108,5 @@ describe('buildPatientWhere', () => {
         { OR: [{ family: { contains: '50\\%\\_off', mode: insensitive } }] },
       ],
     });
-  });
-});
-
-describe('escapeLike', () => {
-  it.each([
-    ['plain', 'plain'],
-    ['%', '\\%'],
-    ['a_b', 'a\\_b'],
-    ['back\\slash', 'back\\\\slash'],
-  ])('%s → %s', (input, expected) => {
-    expect(escapeLike(input)).toBe(expected);
   });
 });

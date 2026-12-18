@@ -5,21 +5,27 @@ import type { App } from 'supertest/types.js';
 import type { JwtPayload } from './../src/auth/auth.service.js';
 import type { Role } from './../src/generated/prisma/client.js';
 
+interface Link {
+  patientId?: string;
+  practitionerId?: string;
+}
+
 /**
  * A valid token for a made-up user with this role. Signed by the app's own
  * JwtService, so the guards accept it. No User row is needed: the guards
- * trust the token and don't query the database. `patientId`: the Patient
- * record this user owns (patient role only).
+ * trust the token and don't query the database.
+ * `link`: the FHIR record this user owns.
  */
 export function tokenFor(
   app: INestApplication<App>,
   role: Role,
-  patientId: string | null = null,
+  link: Link = {},
 ): Promise<string> {
   const payload: JwtPayload = {
     sub: '00000000-0000-4000-8000-00000000000a',
     role,
-    patientId,
+    patientId: link.patientId ?? null,
+    practitionerId: link.practitionerId ?? null,
   };
   return app.get(JwtService).signAsync(payload);
 }
@@ -28,9 +34,9 @@ export function tokenFor(
 export async function loginAs(
   app: INestApplication<App>,
   role: Role,
-  patientId: string | null = null,
+  link: Link = {},
 ) {
-  const token = await tokenFor(app, role, patientId);
+  const token = await tokenFor(app, role, link);
   return request
     .agent(app.getHttpServer())
     .set('Authorization', `Bearer ${token}`);

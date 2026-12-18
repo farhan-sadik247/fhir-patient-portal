@@ -11,8 +11,8 @@ Roles: **P** = patient, **D** = practitioner (doctor), **A** = admin. "Own" mean
 | Method | Path | Who | Description |
 |---|---|---|---|
 | POST | `/api/auth/register` | public | Register a patient. Body: email, password (12–128 chars), given, family, gender, birthDate (`YYYY-MM-DD`). Creates Patient + User in one transaction. **201** with the same body as login; **409** if the email is taken; **400** lists every invalid field. |
-| POST | `/api/auth/login` | public | Body: email, password. **200** `{ accessToken, user: { id, role, patientId } }` (`patientId` is `null` for non-patients; `practitionerId` comes with the Practitioner model). **401** `Invalid email or password` for both unknown email and wrong password. |
-| GET | `/api/auth/me` | P D A | **200** `{ id, email, role, patientId }`, read from the database; **401** if the account no longer exists |
+| POST | `/api/auth/login` | public | Body: email, password. **200** `{ accessToken, user: { id, role, patientId, practitionerId } }` (each id is `null` when the account has no such link). **401** `Invalid email or password` for both unknown email and wrong password. |
+| GET | `/api/auth/me` | P D A | **200** `{ id, email, role, patientId, practitionerId }`, read from the database; **401** if the account no longer exists |
 | POST | `/api/admin/practitioners` | A | Create practitioner account (User + Practitioner) |
 | GET | `/api/health` | public | `{ status: "ok", database: "up" }`; **503** with `{ status: "error", database: "down" }` if Postgres is unreachable |
 
@@ -34,6 +34,8 @@ Roles: **P** = patient, **D** = practitioner (doctor), **A** = admin. "Own" mean
 | GET | `/fhir/Practitioner/:id` | P D A |
 | GET | `/fhir/Practitioner?name=&active=` | P D A |
 | PUT | `/fhir/Practitioner/:id` | D (own), A |
+
+No `POST`: practitioners are created with their account by `POST /api/admin/practitioners`.
 
 ### Appointment
 | Method | Path | Who |

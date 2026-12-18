@@ -8,6 +8,7 @@ import type { RegisterInput } from './auth.schema.js';
 import { AuthService, type JwtPayload, toFhirPatient } from './auth.service.js';
 
 const PATIENT_ID = '3f2b8c1e-5a7d-4e2f-9b1a-6c4d8e2f1a3b';
+const PRACTITIONER_ID = '5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
 const USER_ID = '0b7e7c1a-2f4d-4c55-9a1e-3d2c1b0a9f8e';
 
 const registerInput: RegisterInput = {
@@ -64,11 +65,39 @@ describe('AuthService', () => {
         email: 'ayesha@example.com',
         role: 'patient',
         patientId: PATIENT_ID,
+        practitionerId: null,
       };
       users.findById.mockResolvedValue({ ...me, createdAt: new Date() });
 
       expect(await service.me(USER_ID)).toEqual(me);
       expect(users.findById).toHaveBeenCalledWith(USER_ID);
+    });
+
+    it('a practitioner gets their practitionerId, in /me and in the token', async () => {
+      const doctor = {
+        id: USER_ID,
+        email: 'dr.nusrat@example.com',
+        role: 'practitioner',
+        patientId: null,
+        practitionerId: PRACTITIONER_ID,
+      };
+      users.findById.mockResolvedValue(doctor);
+      users.findByEmailForLogin.mockResolvedValue({
+        ...doctor,
+        passwordHash: await hashPassword('a long passphrase here'),
+      });
+
+      expect(await service.me(USER_ID)).toEqual(doctor);
+      const { accessToken } = await service.login({
+        email: doctor.email,
+        password: 'a long passphrase here',
+      });
+      expect(jwt.decode<JwtPayload>(accessToken)).toMatchObject({
+        sub: USER_ID,
+        role: 'practitioner',
+        patientId: null,
+        practitionerId: PRACTITIONER_ID,
+      });
     });
 
     it('401 when the account no longer exists', async () => {
@@ -84,6 +113,7 @@ describe('AuthService', () => {
         id: USER_ID,
         role: 'patient',
         patientId: PATIENT_ID,
+        practitionerId: null,
       });
 
       await service.register(registerInput);
@@ -109,6 +139,7 @@ describe('AuthService', () => {
         id: USER_ID,
         role: 'patient',
         patientId: PATIENT_ID,
+        practitionerId: null,
       });
 
       const result = await service.register(registerInput);
@@ -117,6 +148,7 @@ describe('AuthService', () => {
         id: USER_ID,
         role: 'patient',
         patientId: PATIENT_ID,
+        practitionerId: null,
       });
       const payload = await jwt.verifyAsync<
         JwtPayload & { iat: number; exp: number }
@@ -125,6 +157,7 @@ describe('AuthService', () => {
         sub: USER_ID,
         role: 'patient',
         patientId: PATIENT_ID,
+        practitionerId: null,
       });
       expect(payload.exp - payload.iat).toBe(3600);
     });
@@ -148,6 +181,7 @@ describe('AuthService', () => {
         id: USER_ID,
         role: 'patient',
         patientId: PATIENT_ID,
+        practitionerId: null,
         passwordHash: storedHash,
       });
 
@@ -165,6 +199,7 @@ describe('AuthService', () => {
         id: USER_ID,
         role: 'patient',
         patientId: PATIENT_ID,
+        practitionerId: null,
         passwordHash: storedHash,
       });
       const wrongPassword = await service

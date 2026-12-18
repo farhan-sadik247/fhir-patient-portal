@@ -29,6 +29,7 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 20 | [Register, login and JWT](20-register-login-jwt.md) | Register (patient) and login, JWT | JWT structure (signed, not encrypted), `sub`/`iat`/`exp`, `@nestjs/jwt` + `JwtModule.registerAsync` (`useFactory` + `inject`), secrets in env, interactive `$transaction` across services (optional `tx` param), rollback, user enumeration (same message + dummy hash), `@HttpCode`, Zod `templateLiteral`, proving a test by breaking the code |
 | 21 | [Guards, `@Public()` and `@Roles()`](21-guards-jwt-and-roles.md) | `JwtAuthGuard` + `@Public()`; `RolesGuard` + `@Roles()` | Guards and where they run, 401 vs 403, Passport JWT strategy, `APP_GUARD` order, `SetMetadata` + `Reflector`, `createParamDecorator`, closed by default, `alg: none`, role checks vs ownership checks |
 | 22 | [Ownership checks](22-ownership-checks.md) | Ownership checks in Patient service | Role vs ownership, IDOR / BOLA, why the service and not a guard, required `user` parameter, 403 before the query (no hint about which ids exist), testing with two users |
+| 23 | [The Practitioner module](23-practitioner-module.md) | Practitioner module | The seven files of a FHIR resource, what to share and what not, CodeableConcept, boolean search, allow-list vs deny-list checks, `practitionerId` in the token |
 
 ## How to revise
 

@@ -53,9 +53,28 @@ model Patient {
   @@index([birthDate])
 }
 
+// FHIR Practitioner: a doctor or other care provider.
+// https://hl7.org/fhir/R4/practitioner.html
+// Same design as Patient. Fewer search columns: only `name` and `active`
+// are searchable.
+model Practitioner {
+  id          String   @id @default(uuid()) @db.Uuid
+  versionId   Int      @default(1)
+  lastUpdated DateTime @updatedAt
+  resource    Json
+
+  // Search columns (copied out of `resource`)
+  family String? // all family names, space-separated
+  given  String? // all given names, space-separated
+  active Boolean @default(true)
+
+  // The login account for this practitioner, if they have one (see User).
+  user User?
+}
+
 // ─── Accounts ────────────────────────────────────────────────────────────────
-// Not FHIR: login accounts. A User *links to* a FHIR resource (its Patient or,
-// later, its Practitioner); the clinical data stays in the FHIR tables.
+// Not FHIR: login accounts. A User *links to* a FHIR resource (its Patient or
+// its Practitioner); the clinical data stays in the FHIR tables.
 
 // Becomes a Postgres enum type: the database itself rejects other values.
 enum Role {
@@ -77,9 +96,12 @@ model User {
   // One-to-one, optional: a patient-role user links to its Patient.
   // @unique = at most one User per Patient. Restrict = a Patient that still
   // has an account can't be deleted (we don't delete clinical data, ADR-007).
-  // practitionerId comes with the Practitioner model (Phase 2).
   patientId String?  @unique @db.Uuid
   patient   Patient? @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  // The same, for a practitioner-role user. Admins have neither link.
+  practitionerId String?       @unique @db.Uuid
+  practitioner   Practitioner? @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
