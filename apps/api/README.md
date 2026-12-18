@@ -22,6 +22,7 @@ npm run start:dev      # http://localhost:3001, restarts on file changes
 | `npm run start:dev` | Dev server with watch mode |
 | `npm run build` | Compile TypeScript to `dist/` |
 | `npm run start:prod` | Run the compiled app |
+| `npm run seed` | Create fake users in the local database (password: `SEED_PASSWORD` in `.env`) |
 | `npm test` | Unit tests (Vitest, `src/**/*.spec.ts`) |
 | `npm run test:e2e` | End-to-end tests (Vitest + Supertest, `test/`) |
 | `npm run test:cov` | Unit tests with coverage |
