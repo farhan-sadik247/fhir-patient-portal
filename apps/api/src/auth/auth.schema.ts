@@ -11,13 +11,14 @@ import { GENDERS } from '../fhir/patient/patient-search.js';
  */
 
 /**
+ * Rules for a password someone is choosing now (register, admin endpoint).
  * Length only, no "must contain a digit and a symbol" rules: current advice
  * (NIST SP 800-63B, OWASP) is that length matters most and composition rules
  * just make people pick "Password1!". 12+ because this guards health data.
  * The maximum stops someone sending a 10 MB "password" to burn CPU.
  * Never trimmed: spaces are part of a password.
  */
-const password = z
+export const newPassword = z
   .string()
   .min(12, { error: 'must be at least 12 characters' })
   .max(128, { error: 'must be at most 128 characters' });
@@ -27,7 +28,7 @@ export const registerSchema = z.object({
     .string()
     .trim()
     .pipe(z.email({ error: 'must be an email address' })),
-  password,
+  password: newPassword,
   given: fhirString,
   family: fhirString,
   gender: z.enum(GENDERS),

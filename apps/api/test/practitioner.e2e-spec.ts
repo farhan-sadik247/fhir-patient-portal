@@ -22,8 +22,8 @@ const tanvir: FhirPractitioner = {
   name: [{ family: 'E2ealam', given: ['Tanvir'] }],
 };
 
-// Needs Postgres running. There is no POST route yet, so the rows are
-// inserted with Prisma; they are deleted in afterAll.
+// Needs Postgres running. The rows are inserted with Prisma (no account
+// needed here) and deleted after each test.
 describe('/fhir/Practitioner (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;

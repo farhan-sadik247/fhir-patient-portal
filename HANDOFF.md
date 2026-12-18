@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-18
 **Current phase:** Phase 2 (Auth and Practitioner)
-**Next step:** Lesson 24, admin endpoint to create practitioner accounts (see section 4)
+**Next step:** Lesson 25, seed script with fake users (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -59,23 +59,18 @@ End of day: `docker compose down` (keeps your data).
 | Body validation: `patientSchema` (Zod, `looseObject`, required `name`/`gender`/`birthDate`, real partial dates) + global `StandardSchemaValidationPipe` (`APP_PIPE`), `@Body({ schema })`, `assertPatient()` removed, compile-time schema ↔ fhirtypes check; ADR-012; 25 unit + 3 new e2e tests. **Phase 1 done** | ✅ committed | [18 Body validation](docs/lessons/18-body-validation.md) |
 | `Role` enum + `User` model (unique email, argon2id `passwordHash`, optional one-to-one `patientId`), migration `20261217144210_add_user`; `hashPassword`/`verifyPassword`; `UsersService` (`create` with P2002 → 409, `findById` without hash, `findByEmailForLogin`) + `UsersModule` (no controller); ADR-013; 11 unit + 3 DB tests | ✅ committed | [19 Users and password hashing](docs/lessons/19-users-and-password-hashing.md) |
 | `POST /api/auth/register` (Patient + User in one `$transaction`, 201 + token) and `POST /api/auth/login` (200 + token; same 401 + dummy hash for unknown email); `@nestjs/jwt` via `registerAsync`; `JWT_SECRET`/`JWT_EXPIRES_IN` env; optional `tx` on `PatientService.create`/`UsersService.create`; 8 unit + 6 e2e tests | ✅ committed | [20 Register, login and JWT](docs/lessons/20-register-login-jwt.md) |
-| Global `JwtAuthGuard` (Passport `JwtStrategy`) + `@Public()`; global `RolesGuard` + `@Roles()`, set on the Patient routes; `@CurrentUser()`; `GET /api/auth/me`; Swagger Authorize button; 12 unit + 23 e2e tests | ✅ **not committed yet** (see section 3) | [21 Guards](docs/lessons/21-guards-jwt-and-roles.md) |
-| Ownership: patients read/update only their own Patient (`assertMayAccess()` in `PatientService`, `user` is a required parameter, 403 before the query); 3 unit + 3 e2e tests | ✅ **not committed yet** (see section 3) | [22 Ownership checks](docs/lessons/22-ownership-checks.md) |
-| Practitioner module: model + migration `20261218125557_add_practitioner`, `GET /:id`, search (`_id`, `name`, `active`), `PUT` (self or admin), `practitionerId` in the token; shared code in `fhir/common`; 38 unit + 16 e2e tests | ✅ **not committed yet** (see section 3) | [23 Practitioner module](docs/lessons/23-practitioner-module.md) |
+| Global `JwtAuthGuard` (Passport `JwtStrategy`) + `@Public()`; global `RolesGuard` + `@Roles()`, set on the Patient routes; `@CurrentUser()`; `GET /api/auth/me`; Swagger Authorize button; 12 unit + 23 e2e tests | ✅ committed | [21 Guards](docs/lessons/21-guards-jwt-and-roles.md) |
+| Ownership: patients read/update only their own Patient (`assertMayAccess()` in `PatientService`, `user` is a required parameter, 403 before the query); 3 unit + 3 e2e tests | ✅ committed | [22 Ownership checks](docs/lessons/22-ownership-checks.md) |
+| Practitioner module: model + migration `20261218125557_add_practitioner`, `GET /:id`, search (`_id`, `name`, `active`), `PUT` (self or admin), `practitionerId` in the token; shared code in `fhir/common`; 38 unit + 16 e2e tests | ✅ committed | [23 Practitioner module](docs/lessons/23-practitioner-module.md) |
+| `POST /api/admin/practitioners` (admin only): Practitioner + User in one transaction, admin-set first password; `AdminModule`; 5 unit + 6 e2e tests | ✅ committed | [24 Admin endpoint](docs/lessons/24-admin-practitioner-accounts.md) |
 
 ## 3. What's NOT done yet
 
-### ⚠️ Uncommitted work (running list; Farhan commits at the end of the day)
+### Commits
 
-Last commit: `1148eae` (Lessons 17–20). Since then:
+Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-- **Lesson 21:** `@nestjs/passport`, `passport`, `passport-jwt`, `@types/passport-jwt` added (`package.json` + lock); new in `src/auth/`: `jwt.strategy.ts`, `jwt-auth.guard.ts`, `roles.guard.ts`, `auth-user.ts`, three decorators, `guards.spec.ts`; `GET /api/auth/me`; two `APP_GUARD`s in `app.module.ts`; `@Public()` on app, health, register and login; `@Roles()` on the Patient routes; `addBearerAuth()` in `swagger.ts`; `test/auth-helper.ts` + `test/access.e2e-spec.ts`; e2e tests now send tokens; lesson 21 + docs.
-
-- **Lesson 22:** `assertMayAccess()` + `user` parameter in `patient.service.ts`, `@CurrentUser()` in `patient.controller.ts`, both specs, `patientId` parameter in `test/auth-helper.ts`, ownership tests in `test/patient.e2e-spec.ts`; lesson 22 + docs.
-
-- **Lesson 23:** all of `src/fhir/practitioner/`, `PractitionerModule` in `AppModule`, `test/practitioner.e2e-spec.ts`, more shared code in `fhir/common` (`name-columns.ts`, `datatypes.schema.ts`, `swagger-examples.ts`), lesson 23 + docs; `Practitioner` model + `User.practitionerId` (migration `20261218125557_add_practitioner`, **already applied** to your dev DB); `practitionerId` in the token, `AuthUser`, login and `/me`; `src/fhir/practitioner/practitioner-search.ts` + `practitioner-where.ts` + spec; shared code moved to `fhir/common` (`name-where.ts`, `prisma-errors.ts`, `parseIdParam`, `parseBooleanParam`).
-
-All checks passed after Lesson 23: `tsc`, lint, `format:check`, unit 259/259, e2e 96/96, build. No test rows left in the database.
+All checks passed after Lesson 24: `tsc`, lint, `format:check`, unit 264/264, e2e 102/102, build. No test rows left in the database.
 
 ### ⚠️ Known security gap
 
@@ -83,6 +78,7 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ### 📝 Homework (optional, before the next lesson)
 
+1. [Lesson 24 "Try it yourself" + exercise](docs/lessons/24-admin-practitioner-accounts.md#try-it-yourself): make yourself an admin in prisma studio, create a doctor, send `role: admin` in the body.
 1. [Lesson 23 "Try it yourself" + exercise](docs/lessons/23-practitioner-module.md#try-it-yourself): add a doctor in prisma studio and find them in Swagger; add the `family` search parameter.
 1. [Lesson 22 "Try it yourself" + exercise](docs/lessons/22-ownership-checks.md#try-it-yourself): two patients in Swagger; design the Appointment check on paper.
 1. [Lesson 21 "Try it yourself" + exercise](docs/lessons/21-guards-jwt-and-roles.md#try-it-yourself): use the Authorize button, get a 401 and a 403 on purpose.
@@ -101,17 +97,16 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ---
 
-## 4. Next step in detail: Lesson 24, admin endpoint for practitioner accounts
+## 4. Next step in detail: Lesson 25, seed script
 
-Roadmap item: *Admin endpoint to create practitioner accounts* (`POST /api/admin/practitioners`, admin only).
+Roadmap item: *Seed script with fake users* (last item of Phase 2).
 
-- Creates Practitioner + User (role `practitioner`, `practitionerId`) in **one transaction**, like register in Lesson 20.
-- Needs `PractitionerService.create(practitioner, tx)` and `exports: [PractitionerService]` in `PractitionerModule`. `UsersService.create` already accepts `practitionerId` (duplicate → 409).
-- Decide: who sets the first password? Simplest: the admin sends an initial one (no "must change it" flow yet).
-- New `AdminModule` with `@Roles('admin')` on the controller class.
-- Not a login: it returns the new account, **not** a token.
+- `prisma/seed.ts`, run with `npx prisma db seed` (command configured in `prisma.config.ts`): 1 admin, 3 practitioners, 10 patients, all with fake names. Appointments and clinical data are added in Phases 3 and 4.
+- Safe to run twice: no duplicates.
+- Reuse the mappers and `hashPassword`, so search columns and hashes are right.
+- Decide: where the seed password comes from (an env variable with a dev default in `.env.example`), and refuse to run in production.
 
-After that: seed script (the first admin account, 3 practitioners, 10 patients).
+After that, Phase 2 is done. Phase 3 starts with the Appointment module.
 
 ## 5. Decisions made so far (and why)
 
@@ -139,6 +134,7 @@ After that: seed script (the first admin account, 3 practitioners, 10 patients).
 | **Register returns a token** (same shape as login); **1 h** tokens, no refresh tokens yet; payload `{ sub, role, patientId }` only; `JWT_SECRET` has no default (32+ chars); Patient + User created in **one interactive transaction** via an optional `tx` param on each service's `create`; login: same 401 message + dummy-hash timing for unknown emails; password 12–128 chars, no composition rules; login rate limiting later | [Lesson 20](docs/lessons/20-register-login-jwt.md) |
 | Guards are **global** (`APP_GUARD`, JWT first, then roles) and routes opt out with `@Public()`: closed by default; **Passport** strategy pinned to HS256; guards trust the token and make no DB query (role changes apply when the token expires, max 1 h); `/me` does read the DB; `POST /fhir/Patient` is **admin only**; ownership checks go in services, not guards, with `user` as a **required** parameter, and answer 403 before querying | [Lesson 21](docs/lessons/21-guards-jwt-and-roles.md) |
 | Practitioner profiles are readable by **every logged-in user**; updates by the practitioner themself or an admin (allow-list check); **no `POST /fhir/Practitioner`**; code goes to `fhir/common` only when two resources need the same FHIR concept, services/controllers/mappers stay separate (no generic base class) | [Lesson 23](docs/lessons/23-practitioner-module.md) |
+| Practitioner accounts are created **only by an admin** (`POST /api/admin/practitioners`), who sets the first password (no change-password or invite flow yet); `@Roles('admin')` on the controller class; the role is never read from the body | [Lesson 24](docs/lessons/24-admin-practitioner-accounts.md) |
 | Health check hand-written (no `@nestjs/terminus`); full path `api/health` on the controller, **no global prefix** (FHIR stays under `/fhir`) | [Lesson 05](docs/lessons/05-health-endpoint.md) |
 | API runs on **3001** (Next.js will use 3000); default now lives in `env.schema.ts` | `apps/api/src/config/env.schema.ts` |
 | Ports bound to `127.0.0.1` only | `docker-compose.yml` |
@@ -184,6 +180,6 @@ After that: seed script (the first admin account, 3 practitioners, 10 patients).
 - **Inside `$transaction(async (tx) => ...)`, pass `tx`** to every query. A query on the normal client runs outside the transaction and is not rolled back.
 - **Deleting test users:** `User` rows before their `Patient` (`onDelete: Restrict`).
 - **Every new route needs a token by default.** Add `@Roles()` (without it, any logged-in user may call it) or `@Public()`. In e2e tests, use `loginAs(app, 'admin')` from `test/auth-helper.ts`.
-- **No admin account exists yet** (the seed script will make one), so `POST /fhir/Patient` can only be called from e2e tests for now.
+- **No admin account exists yet** (the seed script will make one). Until then: register, change the `role` in prisma studio, log in again.
 - **e2e tests don't run `main.ts`:** anything set up there (like Swagger) must be called again in the test (`setupSwagger(app)`).
 - `docker compose down -v` **deletes your database**. Plain `down` doesn't.

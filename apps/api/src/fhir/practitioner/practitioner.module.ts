@@ -6,5 +6,6 @@ import { PractitionerService } from './practitioner.service.js';
 @Module({
   controllers: [PractitionerController],
   providers: [PractitionerService],
+  exports: [PractitionerService], // AdminModule creates practitioners
 })
 export class PractitionerModule {}

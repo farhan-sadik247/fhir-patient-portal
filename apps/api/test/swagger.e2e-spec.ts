@@ -41,6 +41,7 @@ describe('Swagger /docs (e2e)', () => {
         '/fhir/Practitioner',
         '/fhir/Practitioner/{id}',
         '/api/health',
+        '/api/admin/practitioners',
       ]),
     );
   });

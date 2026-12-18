@@ -29,18 +29,30 @@ const SEARCH_ORDER: Prisma.PractitionerOrderByWithRelationInput[] = [
 ];
 
 /**
- * Business logic for the FHIR Practitioner resource: read, update, search.
+ * Business logic for the FHIR Practitioner resource: create, read, update,
+ * search.
  * Same pattern as PatientService.
  *
  * Read and search take no user: a doctor's profile is open to everyone who is
  * logged in, because patients need it to choose a doctor.
- *
- * No create here yet: a practitioner is always made together with a login
- * account, by the admin endpoint (next roadmap item).
  */
 @Injectable()
 export class PractitionerService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * FHIR create. There's no FHIR route for it: AdminService calls this with
+   * its transaction (`db`), to make the doctor and the account together.
+   */
+  async create(
+    practitioner: FhirPractitioner,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<FhirPractitioner> {
+    const row = await db.practitioner.create({
+      data: toPractitionerData(practitioner),
+    });
+    return toFhirPractitioner(row);
+  }
 
   /** FHIR read: the current version, or 404. */
   async findById(id: string): Promise<FhirPractitioner> {

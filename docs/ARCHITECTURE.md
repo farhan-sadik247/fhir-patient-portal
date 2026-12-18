@@ -38,6 +38,7 @@ src/
 ├── config/                 # @nestjs/config setup, env validation
 ├── prisma/                 # PrismaModule + PrismaService (global)
 ├── auth/                   # register, login, JWT strategy, guards, @Roles()
+├── admin/                  # admin-only endpoints (create practitioner accounts)
 ├── users/                  # User accounts (linked to Patient or Practitioner)
 ├── fhir/
 │   ├── common/             # Bundle builder, OperationOutcome filter, meta helper,

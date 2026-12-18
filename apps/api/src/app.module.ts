@@ -8,6 +8,7 @@ import {
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { json } from 'express';
+import { AdminModule } from './admin/admin.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { validateEnv } from './config/env.schema.js';
@@ -42,6 +43,8 @@ import {
     PractitionerModule,
     // /api/auth/register, /api/auth/login, /api/auth/me
     AuthModule,
+    // /api/admin/practitioners
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [

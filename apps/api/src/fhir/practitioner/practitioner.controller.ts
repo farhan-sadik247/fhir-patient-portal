@@ -50,8 +50,8 @@ import { PractitionerService } from './practitioner.service.js';
  * FHIR REST endpoints for Practitioner: read, search, update.
  * https://hl7.org/fhir/R4/practitioner.html
  *
- * No POST: practitioners are created together with their login account by the
- * admin endpoint (next roadmap item).
+ * No POST: practitioners are created together with their login account, by
+ * POST /api/admin/practitioners (AdminController).
  */
 @ApiTags('Practitioner')
 @ApiBearerAuth()

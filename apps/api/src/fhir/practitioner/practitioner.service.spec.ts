@@ -41,6 +41,7 @@ describe('PractitionerService', () => {
   let service: PractitionerService;
   let prisma: {
     practitioner: {
+      create: ReturnType<typeof vi.fn>;
       findUnique: ReturnType<typeof vi.fn>;
       update: ReturnType<typeof vi.fn>;
       count: ReturnType<typeof vi.fn>;
@@ -52,6 +53,7 @@ describe('PractitionerService', () => {
   beforeEach(() => {
     prisma = {
       practitioner: {
+        create: vi.fn(),
         findUnique: vi.fn(),
         update: vi.fn(),
         count: vi.fn(),
@@ -62,6 +64,19 @@ describe('PractitionerService', () => {
       ),
     };
     service = new PractitionerService(prisma as unknown as PrismaService);
+  });
+
+  it('create uses the transaction client when it gets one', async () => {
+    const tx = { practitioner: { create: vi.fn().mockResolvedValue(row) } };
+
+    const result = await service.create(
+      body,
+      tx as unknown as Prisma.TransactionClient,
+    );
+
+    expect(result.id).toBe(ID);
+    expect(tx.practitioner.create).toHaveBeenCalledOnce();
+    expect(prisma.practitioner.create).not.toHaveBeenCalled();
   });
 
   describe('findById', () => {
