@@ -62,6 +62,7 @@ npm run test               # unit tests (Vitest)
 npm run test:e2e           # e2e tests
 npx prisma migrate dev     # create/apply migration
 npx prisma studio          # inspect DB
+npm run seed               # fake users (local DB only, safe to run twice)
 
 # Web (apps/web)
 npm run dev                # :3000

@@ -41,7 +41,7 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 - [x] Practitioner module (same pattern as Patient)
 - [x] Admin endpoint to create practitioner accounts
 - [x] Ownership checks in Patient service (patient sees only self)
-- [ ] Seed script with fake users
+- [x] Seed script with fake users
 
 ## Phase 3: Appointments and Encounters (week 4)
 **Learn:** transactions with Prisma, business rules in services, custom validation
@@ -93,4 +93,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 2** (Auth and Practitioner): next step: seed script with fake users.
+**Phase 3** (Appointments and Encounters): next step: Appointment module with overlap check. Phase 2 is done.

@@ -38,7 +38,7 @@ cd apps/api
 cp .env.example .env
 npm install
 npx prisma migrate dev
-npm run seed
+npm run seed             # fake users, e.g. admin@portal.test (password: SEED_PASSWORD in .env)
 npm run start:dev        # http://localhost:3001  (Swagger at /docs)
 
 # 3. Web

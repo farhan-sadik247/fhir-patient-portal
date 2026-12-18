@@ -191,5 +191,5 @@ model UploadJob {
 - **Versioning:** increment `versionId` in the service on every update and write it into `resource.meta.versionId`. Full history (`_history`) is out of scope.
 - **Search on `name`:** query `family` and `given` columns with `contains` + `mode: 'insensitive'`.
 - **Dates:** store UTC. The frontend shows Asia/Dhaka time.
-- **Seed data:** `prisma/seed.ts` creates 1 admin, 3 practitioners, 10 patients, appointments across the next 2 weeks, and some past encounters with prescriptions and lab results. Use fake names only.
+- **Seed data:** `prisma/seed.ts` (`npm run seed`) creates 1 admin, 3 practitioners and 10 patients. Planned for Phases 3 and 4: appointments across the next 2 weeks, and some past encounters with prescriptions and lab results. Use fake names only.
 - **Later option:** a single generic `Resource` table (type + JSONB) is how real FHIR servers often work. Revisit this after the MVP as a learning exercise.

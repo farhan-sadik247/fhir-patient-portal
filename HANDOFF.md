@@ -1,8 +1,8 @@
 # Handoff: where we stopped
 
 **Last session:** 2026-12-18
-**Current phase:** Phase 2 (Auth and Practitioner)
-**Next step:** Lesson 25, seed script with fake users (see section 4)
+**Current phase:** Phase 3 (Appointments and Encounters). Phase 2 is done.
+**Next step:** Lesson 26, Appointment module (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -63,6 +63,7 @@ End of day: `docker compose down` (keeps your data).
 | Ownership: patients read/update only their own Patient (`assertMayAccess()` in `PatientService`, `user` is a required parameter, 403 before the query); 3 unit + 3 e2e tests | ✅ committed | [22 Ownership checks](docs/lessons/22-ownership-checks.md) |
 | Practitioner module: model + migration `20261218125557_add_practitioner`, `GET /:id`, search (`_id`, `name`, `active`), `PUT` (self or admin), `practitionerId` in the token; shared code in `fhir/common`; 38 unit + 16 e2e tests | ✅ committed | [23 Practitioner module](docs/lessons/23-practitioner-module.md) |
 | `POST /api/admin/practitioners` (admin only): Practitioner + User in one transaction, admin-set first password; `AdminModule`; 5 unit + 6 e2e tests | ✅ committed | [24 Admin endpoint](docs/lessons/24-admin-practitioner-accounts.md) |
+| `npm run seed` (`prisma/seed.ts`, run by `tsx`): 1 admin, 3 doctors, 10 patients, skipped if the email exists; local database only; `SEED_PASSWORD` env; 19 unit tests. **Phase 2 done** | ✅ committed | [25 Seed script](docs/lessons/25-seed-script.md) |
 
 ## 3. What's NOT done yet
 
@@ -70,7 +71,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-All checks passed after Lesson 24: `tsc`, lint, `format:check`, unit 264/264, e2e 102/102, build. No test rows left in the database.
+All checks passed after Lesson 25: `tsc`, lint, `format:check`, unit 283/283, e2e 102/102, build. The local database now holds the 14 seed users. No test rows left.
 
 ### ⚠️ Known security gap
 
@@ -78,6 +79,7 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ### 📝 Homework (optional, before the next lesson)
 
+1. [Lesson 25 "Try it yourself" + exercise](docs/lessons/25-seed-script.md#try-it-yourself): log in as the seeded admin and as Rahim, add an 11th patient.
 1. [Lesson 24 "Try it yourself" + exercise](docs/lessons/24-admin-practitioner-accounts.md#try-it-yourself): make yourself an admin in prisma studio, create a doctor, send `role: admin` in the body.
 1. [Lesson 23 "Try it yourself" + exercise](docs/lessons/23-practitioner-module.md#try-it-yourself): add a doctor in prisma studio and find them in Swagger; add the `family` search parameter.
 1. [Lesson 22 "Try it yourself" + exercise](docs/lessons/22-ownership-checks.md#try-it-yourself): two patients in Swagger; design the Appointment check on paper.
@@ -97,16 +99,14 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ---
 
-## 4. Next step in detail: Lesson 25, seed script
+## 4. Next step in detail: Lesson 26, Appointment module
 
-Roadmap item: *Seed script with fake users* (last item of Phase 2).
+Roadmap item: *Appointment module, overlap check (409 on conflict)* (first item of Phase 3). Too big for one lesson, so start with the model:
 
-- `prisma/seed.ts`, run with `npx prisma db seed` (command configured in `prisma.config.ts`): 1 admin, 3 practitioners, 10 patients, all with fake names. Appointments and clinical data are added in Phases 3 and 4.
-- Safe to run twice: no duplicates.
-- Reuse the mappers and `hashPassword`, so search columns and hashes are right.
-- Decide: where the seed password comes from (an env variable with a dev default in `.env.example`), and refuse to run in production.
-
-After that, Phase 2 is done. Phase 3 starts with the Appointment module.
+- `Appointment` Prisma model + migration (plan in [DATA_MODEL.md](docs/DATA_MODEL.md)): first table that links a Patient and a Practitioner.
+- Then, in later lessons: schema + mapper, create with the overlap check, search, cancel.
+- Decide: how to stop two patients booking the same slot at the same moment (a check in a transaction alone can race; a Postgres exclusion constraint can't).
+- Add appointments to the seed once the module exists.
 
 ## 5. Decisions made so far (and why)
 
@@ -135,6 +135,7 @@ After that, Phase 2 is done. Phase 3 starts with the Appointment module.
 | Guards are **global** (`APP_GUARD`, JWT first, then roles) and routes opt out with `@Public()`: closed by default; **Passport** strategy pinned to HS256; guards trust the token and make no DB query (role changes apply when the token expires, max 1 h); `/me` does read the DB; `POST /fhir/Patient` is **admin only**; ownership checks go in services, not guards, with `user` as a **required** parameter, and answer 403 before querying | [Lesson 21](docs/lessons/21-guards-jwt-and-roles.md) |
 | Practitioner profiles are readable by **every logged-in user**; updates by the practitioner themself or an admin (allow-list check); **no `POST /fhir/Practitioner`**; code goes to `fhir/common` only when two resources need the same FHIR concept, services/controllers/mappers stay separate (no generic base class) | [Lesson 23](docs/lessons/23-practitioner-module.md) |
 | Practitioner accounts are created **only by an admin** (`POST /api/admin/practitioners`), who sets the first password (no change-password or invite flow yet); `@Roles('admin')` on the controller class; the role is never read from the body | [Lesson 24](docs/lessons/24-admin-practitioner-accounts.md) |
+| Seed = plain script without Nest, reusing mappers and `hashPassword`; email is the key, existing accounts are **skipped, never overwritten**; refuses `NODE_ENV=production` and any non-localhost database; `SEED_PASSWORD` is not in `envSchema` (the API doesn't need it); new devDependency `tsx` | [Lesson 25](docs/lessons/25-seed-script.md) |
 | Health check hand-written (no `@nestjs/terminus`); full path `api/health` on the controller, **no global prefix** (FHIR stays under `/fhir`) | [Lesson 05](docs/lessons/05-health-endpoint.md) |
 | API runs on **3001** (Next.js will use 3000); default now lives in `env.schema.ts` | `apps/api/src/config/env.schema.ts` |
 | Ports bound to `127.0.0.1` only | `docker-compose.yml` |
@@ -180,6 +181,7 @@ After that, Phase 2 is done. Phase 3 starts with the Appointment module.
 - **Inside `$transaction(async (tx) => ...)`, pass `tx`** to every query. A query on the normal client runs outside the transaction and is not rolled back.
 - **Deleting test users:** `User` rows before their `Patient` (`onDelete: Restrict`).
 - **Every new route needs a token by default.** Add `@Roles()` (without it, any logged-in user may call it) or `@Public()`. In e2e tests, use `loginAs(app, 'admin')` from `test/auth-helper.ts`.
-- **No admin account exists yet** (the seed script will make one). Until then: register, change the `role` in prisma studio, log in again.
+- **Admin login:** `npm run seed`, then `admin@portal.test` with `SEED_PASSWORD` from `.env`. Changing `SEED_PASSWORD` later does not change existing accounts.
+- **Prisma 7 never seeds by itself:** `migrate dev` and `migrate reset` don't run the seed. Run `npm run seed`.
 - **e2e tests don't run `main.ts`:** anything set up there (like Swagger) must be called again in the test (`setupSwagger(app)`).
 - `docker compose down -v` **deletes your database**. Plain `down` doesn't.

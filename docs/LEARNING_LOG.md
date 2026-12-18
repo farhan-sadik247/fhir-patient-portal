@@ -78,6 +78,7 @@ Use this to revise before interviews.
 | 2026-12-18 | FHIR Practitioner and the CodeableConcept datatype (`text` and/or `coding`) | | `apps/api/src/fhir/practitioner/practitioner.schema.ts`, `fhir/common/datatypes.schema.ts` | (none) |
 | 2026-12-18 | Allow-list authorization (list who may, refuse the rest) | | `apps/api/src/fhir/practitioner/practitioner.service.ts` | (none) |
 | 2026-12-18 | Class-level `@Roles()`; a service that orchestrates other modules' services in one transaction | | `apps/api/src/admin/` | `canActivate` on a parent route; a facade service |
+| 2026-12-18 | Seeding (`prisma db seed`, `tsx`), idempotent script, nested write | | `apps/api/prisma/seed.ts` | Mock data for `json-server` |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |
