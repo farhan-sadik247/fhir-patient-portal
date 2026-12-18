@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ApiBearerAuth,
   ApiBody,
   ApiConsumes,
   ApiOperation,
@@ -23,6 +24,7 @@ import {
 } from '@nestjs/swagger';
 import type { Bundle, Patient as FhirPatient } from '@medplum/fhirtypes';
 import type { Response } from 'express';
+import { Roles } from '../../auth/roles.decorator.js';
 import type { Env } from '../../config/env.schema.js';
 import { buildBundle } from '../common/bundle.js';
 import { buildSearchLinks } from '../common/search-links.js';
@@ -31,11 +33,13 @@ import { patientSchema } from './patient.schema.js';
 import {
   badRequestExample,
   fhirJson,
+  forbiddenExample,
   notFoundExample,
   patientBundleExample,
   patientCreateExample,
   patientExample,
   patientUpdateExample,
+  unauthorizedExample,
 } from './patient.examples.js';
 import { PatientService } from './patient.service.js';
 
@@ -47,16 +51,32 @@ import { PatientService } from './patient.service.js';
  * response. FHIR rules about the data live in the service; errors become
  * OperationOutcome in the global FhirExceptionFilter.
  *
+ * @Roles() says who may call each route (docs/API_SPEC.md); the global
+ * RolesGuard enforces it. It does NOT check whose record it is yet: until the
+ * ownership checks (later in Phase 2), a patient can read or update any
+ * patient whose id they know.
+ *
  * The @Api* decorators only describe the endpoints for Swagger (/docs);
  * they change nothing at runtime. https://docs.nestjs.com/openapi/operations
  */
 @ApiTags('Patient')
+@ApiBearerAuth()
 @ApiConsumes('application/fhir+json', 'application/json')
 @ApiProduces('application/fhir+json')
 @ApiResponse({
   status: 400,
   description: 'Bad request (invalid body, id or search value)',
   content: fhirJson(badRequestExample),
+})
+@ApiResponse({
+  status: 401,
+  description: 'Missing, invalid or expired token',
+  content: fhirJson(unauthorizedExample),
+})
+@ApiResponse({
+  status: 403,
+  description: 'Your role may not do this',
+  content: fhirJson(forbiddenExample),
 })
 @Controller('fhir/Patient')
 export class PatientController {
@@ -93,6 +113,7 @@ export class PatientController {
     description: 'Created. `Location` header: `[base]/Patient/[id]/_history/1`',
     content: fhirJson(patientExample),
   })
+  @Roles('admin') // patients are created through /api/auth/register
   @Post()
   async create(
     // { schema }: the global StandardSchemaValidationPipe checks the body
@@ -172,6 +193,7 @@ export class PatientController {
     description: 'A searchset Bundle (with a `next` link if there are more)',
     content: fhirJson(patientBundleExample),
   })
+  @Roles('practitioner', 'admin')
   @Get()
   async search(
     @Query() query: Record<string, unknown>,
@@ -198,6 +220,7 @@ export class PatientController {
     description: 'No patient with this id',
     content: fhirJson(notFoundExample),
   })
+  @Roles('patient', 'practitioner', 'admin')
   @Get(':id')
   findById(
     // The pipe runs before this method. "xyz" → 400 BadRequestException,
@@ -231,6 +254,7 @@ export class PatientController {
     description: 'No patient with this id',
     content: fhirJson(notFoundExample),
   })
+  @Roles('patient', 'admin')
   @Put(':id')
   update(
     @Param('id', ParseUUIDPipe) id: string,

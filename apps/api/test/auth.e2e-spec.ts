@@ -68,6 +68,7 @@ describe('/api/auth (e2e)', () => {
       // The FHIR Patient exists and is readable through the FHIR API.
       const patient = await request(app.getHttpServer())
         .get(`/fhir/Patient/${user.patientId}`)
+        .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
       expect(patient.body.name).toEqual([
         { use: 'official', family: 'E2eauth', given: ['Rahima'] },
@@ -132,6 +133,20 @@ describe('/api/auth (e2e)', () => {
 
       expect(res.body.user.role).toBe('patient');
       expect((res.body.accessToken as string).split('.')).toHaveLength(3);
+    });
+
+    it('the login token works on GET /api/auth/me', async () => {
+      const login = await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ email: EMAIL, password: PASSWORD })
+        .expect(200);
+
+      const me = await request(app.getHttpServer())
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${login.body.accessToken}`)
+        .expect(200);
+
+      expect(me.body).toEqual({ ...login.body.user, email: EMAIL });
     });
 
     it('same 401 for a wrong password and an unknown email', async () => {

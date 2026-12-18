@@ -1,12 +1,32 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import {
   type LoginInput,
   type RegisterInput,
   loginSchema,
   registerSchema,
 } from './auth.schema.js';
-import { type AuthResponse, AuthService } from './auth.service.js';
+import {
+  type AuthResponse,
+  AuthService,
+  type MeResponse,
+} from './auth.service.js';
+import type { AuthUser } from './auth-user.js';
+import { CurrentUser } from './current-user.decorator.js';
+import { Public } from './public.decorator.js';
 
 /** Fake values for Swagger. */
 const AUTH_RESPONSE_EXAMPLE: AuthResponse = {
@@ -19,7 +39,8 @@ const AUTH_RESPONSE_EXAMPLE: AuthResponse = {
 };
 
 /**
- * Public account endpoints. Not FHIR: they live under /api, so errors are
+ * Account endpoints. Register and login are @Public(): you can't have a
+ * token before you use them. Not FHIR: they live under /api, so errors are
  * Nest's usual JSON (not OperationOutcome) and responses are application/json.
  */
 @ApiTags('Auth')
@@ -51,6 +72,7 @@ export class AuthController {
   @ApiResponse({ status: 201, example: AUTH_RESPONSE_EXAMPLE })
   @ApiResponse({ status: 400, description: 'Invalid body' })
   @ApiResponse({ status: 409, description: 'Email already registered' })
+  @Public()
   @Post('register')
   register(
     @Body({ schema: registerSchema }) body: RegisterInput,
@@ -76,10 +98,27 @@ export class AuthController {
   // @Post answers 201 Created by default. Logging in creates nothing that
   // has a URL, so 200 OK. https://docs.nestjs.com/controllers#status-code
   @HttpCode(HttpStatus.OK)
+  @Public()
   @Post('login')
   login(
     @Body({ schema: loginSchema }) body: LoginInput,
   ): Promise<AuthResponse> {
     return this.authService.login(body);
+  }
+
+  /** GET /api/auth/me → the logged-in user. Any role. */
+  @ApiOperation({ summary: 'The logged-in user' })
+  @ApiBearerAuth()
+  @ApiResponse({
+    status: 200,
+    example: {
+      ...AUTH_RESPONSE_EXAMPLE.user,
+      email: 'ayesha@example.com',
+    } satisfies MeResponse,
+  })
+  @ApiResponse({ status: 401, description: 'Missing or invalid token' })
+  @Get('me')
+  me(@CurrentUser() user: AuthUser): Promise<MeResponse> {
+    return this.authService.me(user.userId);
   }
 }

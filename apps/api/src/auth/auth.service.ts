@@ -5,7 +5,7 @@ import type { Role } from '../generated/prisma/client.js';
 import { PatientService } from '../fhir/patient/patient.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword, verifyPassword } from '../users/password.js';
-import { UsersService } from '../users/users.service.js';
+import { type PublicUser, UsersService } from '../users/users.service.js';
 import type { LoginInput, RegisterInput } from './auth.schema.js';
 
 /**
@@ -26,10 +26,16 @@ export interface AuthResponse {
   user: { id: string; role: Role; patientId: string | null };
 }
 
+/** Response of GET /api/auth/me. */
+export type MeResponse = Pick<
+  PublicUser,
+  'id' | 'email' | 'role' | 'patientId'
+>;
+
 const INVALID_LOGIN = 'Invalid email or password';
 
 /**
- * Register and login. Issues tokens; checking them (guards) is the next step.
+ * Register and login. Issues tokens; JwtStrategy checks them.
  * https://docs.nestjs.com/security/authentication#jwt-token
  */
 @Injectable()
@@ -86,6 +92,19 @@ export class AuthService {
       throw new UnauthorizedException(INVALID_LOGIN);
     }
     return this.issueToken(user);
+  }
+
+  /**
+   * The account behind a token, fresh from the database. 401 if it's gone:
+   * the token is still validly signed, but there's nobody behind it.
+   */
+  async me(userId: string): Promise<MeResponse> {
+    const user = await this.usersService.findById(userId);
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+    const { id, email, role, patientId } = user;
+    return { id, email, role, patientId };
   }
 
   private async issueToken(user: {

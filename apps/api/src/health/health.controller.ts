@@ -1,5 +1,6 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Public } from '../auth/public.decorator.js';
 import { HealthService } from './health.service.js';
 
 export interface HealthResponse {
@@ -14,6 +15,7 @@ export interface HealthResponse {
  * because a global prefix would also move the FHIR routes, which live under /fhir.
  */
 @ApiTags('Health')
+@Public() // uptime checks have no token
 @Controller('api/health')
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}

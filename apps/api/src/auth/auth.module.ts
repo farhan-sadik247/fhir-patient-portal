@@ -6,9 +6,11 @@ import { PatientModule } from '../fhir/patient/patient.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { JwtStrategy } from './jwt.strategy.js';
 
 /**
- * Register and login (/api/auth/...). Guards come in the next step.
+ * Register, login and "who am I" (/api/auth/...), plus the JWT strategy.
+ * The guards themselves are registered globally in AppModule (APP_GUARD).
  */
 @Module({
   imports: [
@@ -29,6 +31,8 @@ import { AuthService } from './auth.service.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
+  // Nobody injects JwtStrategy. Creating it is enough: its constructor
+  // registers it with Passport, where JwtAuthGuard finds it by name.
+  providers: [AuthService, JwtStrategy],
 })
 export class AuthModule {}

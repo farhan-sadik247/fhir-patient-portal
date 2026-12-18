@@ -1,9 +1,9 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
+import { loginAs } from './auth-helper.js';
 
 const FHIR_JSON = 'application/fhir+json; charset=utf-8';
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -26,6 +26,9 @@ function fhirBody(body: unknown): string {
 describe('/fhir/Patient (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  // Sends every request as an admin, who may do everything. Who may do what
+  // is tested in access.e2e-spec.ts.
+  let api: Awaited<ReturnType<typeof loginAs>>;
   const createdIds: string[] = [];
 
   beforeAll(async () => {
@@ -35,6 +38,7 @@ describe('/fhir/Patient (e2e)', () => {
     app = moduleFixture.createNestApplication();
     await app.init();
     prisma = app.get(PrismaService);
+    api = await loginAs(app, 'admin');
   });
 
   afterAll(async () => {
@@ -44,7 +48,7 @@ describe('/fhir/Patient (e2e)', () => {
 
   /** POST a patient and remember its id for cleanup. */
   async function createPatient() {
-    const res = await request(app.getHttpServer())
+    const res = await api
       .post('/fhir/Patient')
       .set('Content-Type', 'application/fhir+json')
       .send(fhirBody(newPatient))
@@ -72,7 +76,7 @@ describe('/fhir/Patient (e2e)', () => {
     });
 
     it('also accepts plain application/json', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await api
         .post('/fhir/Patient')
         .send(newPatient) // supertest sets application/json
         .expect(201);
@@ -80,7 +84,7 @@ describe('/fhir/Patient (e2e)', () => {
     });
 
     it('rejects a body that is not a Patient: 400 OperationOutcome', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await api
         .post('/fhir/Patient')
         .set('Content-Type', 'application/fhir+json')
         .send(fhirBody({ ...newPatient, resourceType: 'Observation' }))
@@ -93,7 +97,7 @@ describe('/fhir/Patient (e2e)', () => {
     it('lists every validation problem as its own issue, and saves nothing', async () => {
       const before = await prisma.patient.count();
 
-      const res = await request(app.getHttpServer())
+      const res = await api
         .post('/fhir/Patient')
         .set('Content-Type', 'application/fhir+json')
         .send(
@@ -124,7 +128,7 @@ describe('/fhir/Patient (e2e)', () => {
 
     it('keeps FHIR fields the schema does not check', async () => {
       const address = [{ city: 'Dhaka', country: 'BD' }];
-      const res = await request(app.getHttpServer())
+      const res = await api
         .post('/fhir/Patient')
         .set('Content-Type', 'application/fhir+json')
         .send(fhirBody({ ...newPatient, address }))
@@ -139,7 +143,7 @@ describe('/fhir/Patient (e2e)', () => {
     it('reads back what was created', async () => {
       const created = await createPatient();
 
-      const res = await request(app.getHttpServer())
+      const res = await api
         .get(`/fhir/Patient/${created.body.id}`)
         .expect(200)
         .expect('Content-Type', FHIR_JSON);
@@ -148,7 +152,7 @@ describe('/fhir/Patient (e2e)', () => {
     });
 
     it('404 OperationOutcome for an unknown id', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await api
         .get(`/fhir/Patient/${UNKNOWN_ID}`)
         .expect(404)
         .expect('Content-Type', FHIR_JSON);
@@ -157,7 +161,7 @@ describe('/fhir/Patient (e2e)', () => {
     });
 
     it('400 OperationOutcome (not 500) for a malformed id', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await api
         .get('/fhir/Patient/xyz')
         .expect(400)
         .expect('Content-Type', FHIR_JSON);
@@ -171,7 +175,7 @@ describe('/fhir/Patient (e2e)', () => {
       const created = await createPatient();
       const id = created.body.id as string;
 
-      const res = await request(app.getHttpServer())
+      const res = await api
         .put(`/fhir/Patient/${id}`)
         .set('Content-Type', 'application/fhir+json')
         .send(
@@ -194,7 +198,7 @@ describe('/fhir/Patient (e2e)', () => {
     it('400 for an invalid body, before the id check', async () => {
       const created = await createPatient();
 
-      const res = await request(app.getHttpServer())
+      const res = await api
         .put(`/fhir/Patient/${created.body.id}`)
         .set('Content-Type', 'application/fhir+json')
         .send(fhirBody({ resourceType: 'Patient', id: created.body.id }))
@@ -206,7 +210,7 @@ describe('/fhir/Patient (e2e)', () => {
     it('400 when the body id does not match the URL', async () => {
       const created = await createPatient();
 
-      const res = await request(app.getHttpServer())
+      const res = await api
         .put(`/fhir/Patient/${created.body.id}`)
         .set('Content-Type', 'application/fhir+json')
         .send(fhirBody({ ...newPatient, id: UNKNOWN_ID }))
@@ -216,7 +220,7 @@ describe('/fhir/Patient (e2e)', () => {
     });
 
     it('404 for an unknown id', async () => {
-      await request(app.getHttpServer())
+      await api
         .put(`/fhir/Patient/${UNKNOWN_ID}`)
         .set('Content-Type', 'application/fhir+json')
         .send(fhirBody({ ...newPatient, id: UNKNOWN_ID }))
@@ -261,7 +265,7 @@ describe('/fhir/Patient (e2e)', () => {
     beforeAll(async () => {
       const created: string[] = [];
       for (const patient of Object.values(seed)) {
-        const res = await request(app.getHttpServer())
+        const res = await api
           .post('/fhir/Patient')
           .set('Content-Type', 'application/fhir+json')
           .send(fhirBody(patient))
@@ -274,9 +278,7 @@ describe('/fhir/Patient (e2e)', () => {
 
     /** GET /fhir/Patient?<query>&_id=<seed ids>, returns the response. */
     function search(query: string) {
-      return request(app.getHttpServer()).get(
-        `/fhir/Patient?${query}&_id=${ids}`,
-      );
+      return api.get(`/fhir/Patient?${query}&_id=${ids}`);
     }
 
     /** The first family name of each entry, in Bundle order. */
@@ -335,9 +337,7 @@ describe('/fhir/Patient (e2e)', () => {
 
       // Follow it (keep the path and query, drop the host).
       const url = new URL(next!.url);
-      const second = await request(app.getHttpServer())
-        .get(url.pathname + url.search)
-        .expect(200);
+      const second = await api.get(url.pathname + url.search).expect(200);
       const pages = [...first.body.entry, ...second.body.entry].map(
         (entry: { resource: { name: { family: string }[] } }) =>
           entry.resource.name[0].family,
@@ -367,7 +367,7 @@ describe('/fhir/Patient (e2e)', () => {
     it.each(['birthdate=banana', 'gender=femal', '_count=-1', '_id=xyz'])(
       '%s → 400 OperationOutcome',
       async (query) => {
-        const res = await request(app.getHttpServer())
+        const res = await api
           .get(`/fhir/Patient?${query}`)
           .expect(400)
           .expect('Content-Type', FHIR_JSON);

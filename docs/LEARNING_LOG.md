@@ -69,6 +69,10 @@ Use this to revise before interviews.
 | 2026-12-17 | Async dynamic module (`JwtModule.registerAsync` with `inject` + `useFactory`) | | `apps/api/src/auth/auth.module.ts` | Provider with `useFactory` + `deps` |
 | 2026-12-17 | Interactive transaction across services (`$transaction(async (tx) => ...)`, optional `db` param), rollback | | `apps/api/src/auth/auth.service.ts`, `patient.service.ts`, `users.service.ts` | (none) |
 | 2026-12-17 | User enumeration (same 401 message and same timing via a dummy hash) | | `apps/api/src/auth/auth.service.ts` | (none) |
+| 2026-12-18 | Guard (`CanActivate`, global via `APP_GUARD`, order matters); authentication (401) vs authorization (403) | | `apps/api/src/auth/jwt-auth.guard.ts`, `roles.guard.ts`, `app.module.ts` | `CanActivate` route guard, but on the server |
+| 2026-12-18 | Passport strategy (`passport-jwt`): Bearer token → signature + `exp` check → `request.user` | | `apps/api/src/auth/jwt.strategy.ts` | (none; a NextAuth provider is close) |
+| 2026-12-18 | Metadata decorators (`SetMetadata`: `@Public()`, `@Roles()`) read with `Reflector` | | `apps/api/src/auth/public.decorator.ts`, `roles.decorator.ts` | `data: { roles: [...] }` on a route, read in the guard |
+| 2026-12-18 | Param decorator (`createParamDecorator`: `@CurrentUser()`) | | `apps/api/src/auth/current-user.decorator.ts` | A `useCurrentUser()` hook |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

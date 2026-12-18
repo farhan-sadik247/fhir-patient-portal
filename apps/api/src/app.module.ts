@@ -6,7 +6,7 @@ import {
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { json } from 'express';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -15,6 +15,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PatientModule } from './fhir/patient/patient.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
+import { RolesGuard } from './auth/roles.guard.js';
 import { FhirExceptionFilter } from './fhir/common/fhir-exception.filter.js';
 import {
   FHIR_JSON,
@@ -35,12 +37,18 @@ import {
     HealthModule,
     // /fhir/Patient
     PatientModule,
-    // /api/auth/register, /api/auth/login
+    // /api/auth/register, /api/auth/login, /api/auth/me
     AuthModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
+    // Global guards. ORDER MATTERS: they run top to bottom, and RolesGuard
+    // needs the request.user that JwtAuthGuard sets. Every route needs a token
+    // unless it's marked @Public(), so a forgotten label locks a route
+    // instead of opening it.
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
     // Global exception filter: errors on /fhir/... become OperationOutcome,
     // other routes keep Nest's default JSON. Registered as a provider (not with
     // app.useGlobalFilters in main.ts) so e2e tests, which build the app from

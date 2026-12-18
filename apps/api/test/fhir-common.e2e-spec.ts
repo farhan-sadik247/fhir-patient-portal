@@ -8,10 +8,12 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { Public } from './../src/auth/public.decorator.js';
 
 // There is no real FHIR controller yet (Patient comes later in Phase 1), so
 // this test-only controller gives the global FHIR filter and interceptor a
 // /fhir route to work on. It exists only inside this test file.
+@Public() // this file tests the filter and interceptor, not the guards
 @Controller('fhir/Test')
 class TestFhirController {
   @Get()

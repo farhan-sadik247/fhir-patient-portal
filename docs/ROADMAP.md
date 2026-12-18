@@ -36,8 +36,8 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 - [x] User model, password hashing (argon2id, ADR-013)
 - [x] Register (patient) and login, JWT
-- [ ] `JwtAuthGuard` global, `@Public()` decorator for open routes
-- [ ] `RolesGuard` + `@Roles()`
+- [x] `JwtAuthGuard` global, `@Public()` decorator for open routes
+- [x] `RolesGuard` + `@Roles()`
 - [ ] Practitioner module (same pattern as Patient)
 - [ ] Admin endpoint to create practitioner accounts
 - [ ] Ownership checks in Patient service (patient sees only self)
@@ -92,4 +92,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 2** (Auth and Practitioner): next step: `JwtAuthGuard` global, `@Public()` decorator for open routes.
+**Phase 2** (Auth and Practitioner): next step: Practitioner module (same pattern as Patient).

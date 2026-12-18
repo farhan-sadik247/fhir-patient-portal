@@ -1,8 +1,8 @@
 # Handoff: where we stopped
 
-**Last session:** 2026-12-17
+**Last session:** 2026-12-18
 **Current phase:** Phase 2 (Auth and Practitioner)
-**Next step:** Lesson 21, global `JwtAuthGuard` + `@Public()` (see section 4)
+**Next step:** Lesson 22, Practitioner module (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -55,48 +55,29 @@ End of day: `docker compose down` (keeps your data).
 | `PatientController`: `POST` (201 + `Location`), `GET /:id`, `PUT /:id` (id rule); `ParseUUIDPipe`; `application/fhir+json` body-parser middleware; `FHIR_BASE_URL` env; `express` as direct dependency; 7 unit + 9 e2e tests | ✅ committed | [14 PatientController](docs/lessons/14-patient-controller.md) |
 | Search parsing: `fhir/common/search-params.ts` (AND/OR, string modes, date prefixes → `{gte, lt}`, paging) + `parsePatientSearch()`; FHIR_GUIDE search rules; 52 unit tests | ✅ committed | [15 FHIR search params](docs/lessons/15-fhir-search-params.md) |
 | `GET /fhir/Patient` search: `buildPatientWhere()` (`:exact` via JSONB `@>`, LIKE escaping), `buildSearchLinks()`, `PatientService.search()` (`$transaction`, stable order), controller `@Query()` → Bundle; 21 unit + 23 e2e tests | ✅ committed | [16 Patient search](docs/lessons/16-patient-search.md) |
-| Swagger at `/docs` (`/docs-json` for the OpenAPI JSON): `setupSwagger()` in `src/swagger.ts`, `@Api*` decorators on Patient + Health, typed examples in `patient.examples.ts`; 3 e2e tests | ✅ **not committed yet** (see section 3) | [17 Swagger](docs/lessons/17-swagger.md) |
-| Body validation: `patientSchema` (Zod, `looseObject`, required `name`/`gender`/`birthDate`, real partial dates) + global `StandardSchemaValidationPipe` (`APP_PIPE`), `@Body({ schema })`, `assertPatient()` removed, compile-time schema ↔ fhirtypes check; ADR-012; 25 unit + 3 new e2e tests. **Phase 1 done** | ✅ **not committed yet** (see section 3) | [18 Body validation](docs/lessons/18-body-validation.md) |
-| `Role` enum + `User` model (unique email, argon2id `passwordHash`, optional one-to-one `patientId`), migration `20261217144210_add_user`; `hashPassword`/`verifyPassword`; `UsersService` (`create` with P2002 → 409, `findById` without hash, `findByEmailForLogin`) + `UsersModule` (no controller); ADR-013; 11 unit + 3 DB tests | ✅ **not committed yet** (see section 3) | [19 Users and password hashing](docs/lessons/19-users-and-password-hashing.md) |
-| `POST /api/auth/register` (Patient + User in one `$transaction`, 201 + token) and `POST /api/auth/login` (200 + token; same 401 + dummy hash for unknown email); `@nestjs/jwt` via `registerAsync`; `JWT_SECRET`/`JWT_EXPIRES_IN` env; optional `tx` on `PatientService.create`/`UsersService.create`; 8 unit + 6 e2e tests | ✅ **not committed yet** (see section 3) | [20 Register, login and JWT](docs/lessons/20-register-login-jwt.md) |
+| Swagger at `/docs` (`/docs-json` for the OpenAPI JSON): `setupSwagger()` in `src/swagger.ts`, `@Api*` decorators on Patient + Health, typed examples in `patient.examples.ts`; 3 e2e tests | ✅ committed | [17 Swagger](docs/lessons/17-swagger.md) |
+| Body validation: `patientSchema` (Zod, `looseObject`, required `name`/`gender`/`birthDate`, real partial dates) + global `StandardSchemaValidationPipe` (`APP_PIPE`), `@Body({ schema })`, `assertPatient()` removed, compile-time schema ↔ fhirtypes check; ADR-012; 25 unit + 3 new e2e tests. **Phase 1 done** | ✅ committed | [18 Body validation](docs/lessons/18-body-validation.md) |
+| `Role` enum + `User` model (unique email, argon2id `passwordHash`, optional one-to-one `patientId`), migration `20261217144210_add_user`; `hashPassword`/`verifyPassword`; `UsersService` (`create` with P2002 → 409, `findById` without hash, `findByEmailForLogin`) + `UsersModule` (no controller); ADR-013; 11 unit + 3 DB tests | ✅ committed | [19 Users and password hashing](docs/lessons/19-users-and-password-hashing.md) |
+| `POST /api/auth/register` (Patient + User in one `$transaction`, 201 + token) and `POST /api/auth/login` (200 + token; same 401 + dummy hash for unknown email); `@nestjs/jwt` via `registerAsync`; `JWT_SECRET`/`JWT_EXPIRES_IN` env; optional `tx` on `PatientService.create`/`UsersService.create`; 8 unit + 6 e2e tests | ✅ committed | [20 Register, login and JWT](docs/lessons/20-register-login-jwt.md) |
+| Global `JwtAuthGuard` (Passport `JwtStrategy`) + `@Public()`; global `RolesGuard` + `@Roles()`, set on the Patient routes; `@CurrentUser()`; `GET /api/auth/me`; Swagger Authorize button; 12 unit + 23 e2e tests | ✅ **not committed yet** (see section 3) | [21 Guards](docs/lessons/21-guards-jwt-and-roles.md) |
 
 ## 3. What's NOT done yet
 
 ### ⚠️ Uncommitted work (running list; Farhan commits at the end of the day)
 
-Last commit: `583e2cb` (Lessons 14–16, Patient endpoints and search). Since then:
+Last commit: `1148eae` (Lessons 17–20). Since then:
 
-- **Lesson 17:** `@nestjs/swagger` added (`package.json` + lock), `src/swagger.ts`, `setupSwagger(app)` in `main.ts`, `src/fhir/patient/patient.examples.ts`, `@Api*` decorators in `patient.controller.ts` and `health.controller.ts`, `test/swagger.e2e-spec.ts`, lesson 17 + docs.
-- **Lesson 18:** `src/fhir/patient/patient.schema.ts` + spec, `APP_PIPE` in `app.module.ts`, `@Body({ schema })` in `patient.controller.ts` (+ spec trimmed), `parsePartialDate` exported from `search-params.ts`, 400 example in `patient.examples.ts`, e2e updates (full PUT bodies, seed birth date, 3 new tests), ADR-012, FHIR_GUIDE + ARCHITECTURE, lesson 18 + docs.
+- **Lesson 21:** `@nestjs/passport`, `passport`, `passport-jwt`, `@types/passport-jwt` added (`package.json` + lock); new in `src/auth/`: `jwt.strategy.ts`, `jwt-auth.guard.ts`, `roles.guard.ts`, `auth-user.ts`, three decorators, `guards.spec.ts`; `GET /api/auth/me`; two `APP_GUARD`s in `app.module.ts`; `@Public()` on app, health, register and login; `@Roles()` on the Patient routes; `addBearerAuth()` in `swagger.ts`; `test/auth-helper.ts` + `test/access.e2e-spec.ts`; e2e tests now send tokens; lesson 21 + docs.
 
-- **Lesson 19:** `argon2` added (`package.json` + lock), `Role` + `User` in `schema.prisma` (+ `user` back-relation on `Patient`), migration `20261217144210_add_user` (**already applied** to your dev DB), `src/users/` (`password.ts`, `users.service.ts`, `users.module.ts` + specs), `test/users.e2e-spec.ts`, ADR-013, DATA_MODEL, lesson 19 + docs.
+All checks passed after Lesson 21: `tsc`, lint, `format:check`, unit 216/216, e2e 77/77, build. No test rows left in the database.
 
-- **Lesson 20:** `@nestjs/jwt` added (`package.json` + lock), `JWT_SECRET`/`JWT_EXPIRES_IN` in `env.schema.ts` (+ spec) and `.env.example`, `src/auth/` (schema, service + spec, controller, module), `AuthModule` in `app.module.ts`, optional `db`/`tx` param in `patient.service.ts` and `users.service.ts`, `fhirString`/`fhirDate` exported from `patient.schema.ts`, `test/auth.e2e-spec.ts`, ARCHITECTURE env list, API_SPEC auth rows, lesson 20 + docs.
-- **Your local `apps/api/.env`** got a random `JWT_SECRET` and `JWT_EXPIRES_IN=1h` (git-ignored, nothing to commit). The app won't start without them.
+### ⚠️ Known security gap
 
-All checks passed after Lesson 20: `tsc`, lint, `format:check`, unit 204/204, e2e 54/54, build. `User` table and test patients cleaned up after the e2e run.
-
-End-of-day commit (if not done yet), from the repo root:
-
-```bash
-git status          # must NOT show apps/api/.env, src/generated/, .claude/ (all ignored)
-git add -A
-git commit -m "feat(auth): add Swagger, body validation, users, register and login" \
-  -m "- add @nestjs/swagger; setupSwagger() serves /docs and /docs-json
-- document Patient endpoints: tags, search params, FHIR JSON examples,
-  OperationOutcome errors; tag the health endpoint
-- validate Patient bodies with a Zod schema and the global
-  StandardSchemaValidationPipe (ADR-012); one issue per problem
-- add Role enum and User model (migration add_user); argon2id password
-  hashing (ADR-013); UsersService with 409 on duplicate email
-- add POST /api/auth/register (Patient + User in one transaction) and
-  POST /api/auth/login with JWT (@nestjs/jwt, JWT_SECRET, JWT_EXPIRES_IN)
-- add unit and e2e tests; add lessons 17-20 and update docs"
-git push
-```
+Roles are checked, **ownership is not**: any patient can read or update any other patient by id, and a practitioner can read all patients. Roadmap item "Ownership checks in Patient service". Don't deploy before that.
 
 ### 📝 Homework (optional, before the next lesson)
 
+1. [Lesson 21 "Try it yourself" + exercise](docs/lessons/21-guards-jwt-and-roles.md#try-it-yourself): use the Authorize button, get a 401 and a 403 on purpose, read another patient's record to see the ownership gap.
 1. [Lesson 20 "Try it yourself" + exercise](docs/lessons/20-register-login-jwt.md#try-it-yourself): register + login with curl, read the token on jwt.io, time unknown vs known email logins, a 10 s token.
 1. [Lesson 19 "Try it yourself" + exercise](docs/lessons/19-users-and-password-hashing.md#try-it-yourself): inspect the enum and indexes in `psql`, time a hash, find the salt in a hash string.
 1. [Lesson 18 "Try it yourself" + exercise](docs/lessons/18-body-validation.md#try-it-yourself): fix a bad body issue by issue, `z.object` vs `z.looseObject`, write the `class-validator` DTO on paper.
@@ -112,16 +93,17 @@ git push
 
 ---
 
-## 4. Next step in detail: Lesson 21, global `JwtAuthGuard` + `@Public()`
+## 4. Next step in detail: Lesson 22, Practitioner module
 
-Roadmap item: *`JwtAuthGuard` global, `@Public()` decorator for open routes*.
+Roadmap item: *Practitioner module (same pattern as Patient)*.
 
-- Guards: what they are (Angular `CanActivate`), where they run (after middleware, before interceptors/pipes).
-- Passport (`@nestjs/passport` + `passport-jwt`) `JwtStrategy` reading `Authorization: Bearer`, checking signature + `exp`, returning `{ userId, role, patientId }` as `request.user`. Or a hand-written guard with `JwtService.verifyAsync`: compare, pick one (CLAUDE.md says Passport).
-- Global via `APP_GUARD`; `@Public()` = `SetMetadata` + `Reflector` to skip it on register/login/health (and keep Swagger at `/docs` reachable).
-- `@CurrentUser()` param decorator (`createParamDecorator`) and `GET /api/auth/me`.
-- 401 on `/fhir/*` must be an OperationOutcome (`login` issue code, already mapped).
-- Existing e2e tests call `/fhir/Patient` without a token: they'll need a helper that registers/logs in and sends the token. Plan this before turning the guard on.
+- Good candidate for **"I'll write it"**: it repeats Lessons 11–18 with a new resource.
+- Prisma `Practitioner` model + migration, optional `User.practitionerId` (one-to-one, like `patientId`).
+- Mapper, Zod schema, service, controller, module, search parameters: check `docs/FHIR_GUIDE.md` and `docs/DATA_MODEL.md`.
+- `@Roles()` on every route (see `docs/API_SPEC.md`); `practitionerId` in the JWT payload, `AuthUser`, login and `/me` responses.
+- Decide what to share with Patient: copy first, extract only what is really identical.
+
+After that: admin endpoint for practitioner accounts, ownership checks, seed script (the first admin account).
 
 ## 5. Decisions made so far (and why)
 
@@ -147,6 +129,7 @@ Roadmap item: *`JwtAuthGuard` global, `@Public()` decorator for open routes*.
 | Bodies validated with **Zod schemas** + Nest's built-in **`StandardSchemaValidationPipe`** (global, `APP_PIPE`), `@Body({ schema })`; `z.looseObject` keeps unchecked FHIR fields; no `class-validator`; PUT requires the same fields as POST (full replace) | [ADR-012](docs/DECISIONS.md), [Lesson 18](docs/lessons/18-body-validation.md) |
 | **argon2id** for passwords (not bcrypt: OWASP first choice, no 72-byte limit, no install script needed), plain `hashPassword`/`verifyPassword`; `Role` values **lowercase**; `User.patientId` one-to-one with `onDelete: Restrict`; hash hidden with Prisma `omit`; duplicates detected by the unique index (P2002 → 409), never find-then-create | [ADR-013](docs/DECISIONS.md), [Lesson 19](docs/lessons/19-users-and-password-hashing.md) |
 | **Register returns a token** (same shape as login); **1 h** tokens, no refresh tokens yet; payload `{ sub, role, patientId }` only; `JWT_SECRET` has no default (32+ chars); Patient + User created in **one interactive transaction** via an optional `tx` param on each service's `create`; login: same 401 message + dummy-hash timing for unknown emails; password 12–128 chars, no composition rules; login rate limiting later | [Lesson 20](docs/lessons/20-register-login-jwt.md) |
+| Guards are **global** (`APP_GUARD`, JWT first, then roles) and routes opt out with `@Public()`: closed by default; **Passport** strategy pinned to HS256; guards trust the token and make no DB query (role changes apply when the token expires, max 1 h); `/me` does read the DB; `POST /fhir/Patient` is **admin only**; ownership checks go in services, not guards | [Lesson 21](docs/lessons/21-guards-jwt-and-roles.md) |
 | Health check hand-written (no `@nestjs/terminus`); full path `api/health` on the controller, **no global prefix** (FHIR stays under `/fhir`) | [Lesson 05](docs/lessons/05-health-endpoint.md) |
 | API runs on **3001** (Next.js will use 3000); default now lives in `env.schema.ts` | `apps/api/src/config/env.schema.ts` |
 | Ports bound to `127.0.0.1` only | `docker-compose.yml` |
@@ -190,5 +173,7 @@ Roadmap item: *`JwtAuthGuard` global, `@Public()` decorator for open routes*.
 - **`JWT_SECRET` is required** (32+ chars). Fresh clone: `cp .env.example .env`, then generate one: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
 - **Inside `$transaction(async (tx) => ...)`, pass `tx`** to every query. A query on the normal client runs outside the transaction and is not rolled back.
 - **Deleting test users:** `User` rows before their `Patient` (`onDelete: Restrict`).
+- **Every new route needs a token by default.** Add `@Roles()` (without it, any logged-in user may call it) or `@Public()`. In e2e tests, use `loginAs(app, 'admin')` from `test/auth-helper.ts`.
+- **No admin account exists yet** (the seed script will make one), so `POST /fhir/Patient` can only be called from e2e tests for now.
 - **e2e tests don't run `main.ts`:** anything set up there (like Swagger) must be called again in the test (`setupSwagger(app)`).
 - `docker compose down -v` **deletes your database**. Plain `down` doesn't.

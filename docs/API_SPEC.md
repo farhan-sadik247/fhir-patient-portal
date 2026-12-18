@@ -2,7 +2,7 @@
 
 Base URL (local): `http://localhost:3001`
 Swagger UI: `http://localhost:3001/docs`
-Auth: `Authorization: Bearer <jwt>` on all routes except register/login/health.
+Auth: `Authorization: Bearer <jwt>` on all routes except `/`, register, login, health and `/docs`. No valid token: **401**. Wrong role: **403**. (On `/fhir`, both are an `OperationOutcome`.)
 
 Roles: **P** = patient, **D** = practitioner (doctor), **A** = admin. "Own" means the resource belongs to the logged-in patient.
 
@@ -12,7 +12,7 @@ Roles: **P** = patient, **D** = practitioner (doctor), **A** = admin. "Own" mean
 |---|---|---|---|
 | POST | `/api/auth/register` | public | Register a patient. Body: email, password (12–128 chars), given, family, gender, birthDate (`YYYY-MM-DD`). Creates Patient + User in one transaction. **201** with the same body as login; **409** if the email is taken; **400** lists every invalid field. |
 | POST | `/api/auth/login` | public | Body: email, password. **200** `{ accessToken, user: { id, role, patientId } }` (`patientId` is `null` for non-patients; `practitionerId` comes with the Practitioner model). **401** `Invalid email or password` for both unknown email and wrong password. |
-| GET | `/api/auth/me` | P D A | Current user + linked FHIR resource id |
+| GET | `/api/auth/me` | P D A | **200** `{ id, email, role, patientId }`, read from the database; **401** if the account no longer exists |
 | POST | `/api/admin/practitioners` | A | Create practitioner account (User + Practitioner) |
 | GET | `/api/health` | public | `{ status: "ok", database: "up" }`; **503** with `{ status: "error", database: "down" }` if Postgres is unreachable |
 
@@ -21,9 +21,12 @@ Roles: **P** = patient, **D** = practitioner (doctor), **A** = admin. "Own" mean
 ### Patient
 | Method | Path | Who |
 |---|---|---|
+| POST | `/fhir/Patient` | A (patients are created by `/api/auth/register`) |
 | GET | `/fhir/Patient/:id` | P (own), D (has appointment with), A |
 | GET | `/fhir/Patient?name=&birthdate=&gender=` | D (limited to own patients), A |
 | PUT | `/fhir/Patient/:id` | P (own), A |
+
+> Roles are enforced. The "own" and "has appointment with" limits are **not yet**: see "Ownership checks" in the roadmap.
 
 ### Practitioner
 | Method | Path | Who |

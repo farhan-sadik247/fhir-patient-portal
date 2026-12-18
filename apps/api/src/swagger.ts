@@ -23,6 +23,9 @@ export function setupSwagger(app: INestApplication): void {
         'Resource shapes: https://hl7.org/fhir/R4/resourcelist.html',
     )
     .setVersion('0.1.0')
+    // The "Authorize" button: paste an accessToken from register/login.
+    // Used by the routes marked @ApiBearerAuth().
+    .addBearerAuth()
     .build();
 
   // Scans every controller's route decorators (@Get, @Param, @ApiQuery...)

@@ -29,6 +29,7 @@ describe('AuthService', () => {
   let patients: { create: ReturnType<typeof vi.fn> };
   let users: {
     create: ReturnType<typeof vi.fn>;
+    findById: ReturnType<typeof vi.fn>;
     findByEmailForLogin: ReturnType<typeof vi.fn>;
   };
 
@@ -39,7 +40,11 @@ describe('AuthService', () => {
       $transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(TX)),
     };
     patients = { create: vi.fn().mockResolvedValue({ id: PATIENT_ID }) };
-    users = { create: vi.fn(), findByEmailForLogin: vi.fn() };
+    users = {
+      create: vi.fn(),
+      findById: vi.fn(),
+      findByEmailForLogin: vi.fn(),
+    };
     jwt = new JwtService({
       secret: 'test-secret-'.padEnd(32, 'x'),
       signOptions: { expiresIn: '1h' },
@@ -50,6 +55,27 @@ describe('AuthService', () => {
       users as unknown as UsersService,
       jwt,
     );
+  });
+
+  describe('me', () => {
+    it('returns the account, without timestamps', async () => {
+      const me = {
+        id: USER_ID,
+        email: 'ayesha@example.com',
+        role: 'patient',
+        patientId: PATIENT_ID,
+      };
+      users.findById.mockResolvedValue({ ...me, createdAt: new Date() });
+
+      expect(await service.me(USER_ID)).toEqual(me);
+      expect(users.findById).toHaveBeenCalledWith(USER_ID);
+    });
+
+    it('401 when the account no longer exists', async () => {
+      users.findById.mockResolvedValue(null);
+
+      await expect(service.me(USER_ID)).rejects.toThrow(UnauthorizedException);
+    });
   });
 
   describe('register', () => {

@@ -80,6 +80,13 @@ export const badRequestExample = outcome(
   'birthDate: must be a real date as YYYY, YYYY-MM or YYYY-MM-DD',
 );
 
+export const unauthorizedExample = outcome('login', 'Unauthorized');
+
+export const forbiddenExample = outcome(
+  'forbidden',
+  'Your role is not allowed to do this',
+);
+
 export const notFoundExample = outcome(
   'not-found',
   `Patient/${EXAMPLE_ID} not found`,
