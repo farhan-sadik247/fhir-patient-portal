@@ -33,6 +33,10 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 24 | [Admin creates practitioner accounts](24-admin-practitioner-accounts.md) | Admin endpoint | Provisioning vs self-registration, class-level `@Roles()`, orchestrating service, module `exports`/`imports`, role never read from the body, rollback |
 | 25 | [Seed script with fake users](25-seed-script.md) | Seed script | Seeding, idempotent scripts, `tsx`, nested writes, reusing plain functions outside Nest, refusing to run on a real server |
 | 26 | [The Appointment table](26-appointment-model.md) | Appointment module (part 1: model) | One-to-many relation, foreign keys, composite index order, why check-then-save double books, flaky tests |
+| 27 | [Appointment schema and mapper](27-appointment-schema-and-mapper.md) | Appointment module (part 2) | FHIR `instant` and time zones, cross-field rules, Invalid Date comparisons, which check goes where |
+| 28 | [Booking without double booking](28-booking-without-double-booking.md) | Appointment module (part 3: create) | Exclusion constraint, range types, hand-written migrations, translating database errors to 400/409 |
+| 29 | [Reading appointments, with access rules](29-appointment-read-and-access.md) | Appointment module (part 4: read, search) | Row-level access in the `where`, 404 vs 403, `undefined` in Prisma filters, reference search parameters |
+| 30 | [The slots endpoint](30-slots-endpoint.md) | Slots helper endpoint | Pure functions, overlap formula, `@Query({ schema })`, importing another module |
 
 ## How to revise
 

@@ -45,8 +45,13 @@ No `POST`: practitioners are created with their account by `POST /api/admin/prac
 | GET | `/fhir/Appointment?patient=&practitioner=&date=&status=` | P (own only), D (own only), A |
 | PUT | `/fhir/Appointment/:id` | P (cancel own), D (status changes on own), A |
 
+> `PUT` is not built yet. Someone else's appointment gives **404**, the same as an unknown id. Searching for other people's appointments gives an empty Bundle.
+
 Extra (non-FHIR helper):
-| GET | `/api/practitioners/:id/slots?date=2026-12-20` | P D A | Free 20-minute slots for a day (09:00–17:00 Asia/Dhaka) |
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| GET | `/api/practitioners/:id/slots?date=2026-12-20` | P D A | Free 20-minute slots for a day (09:00–17:00 Asia/Dhaka), without booked and past ones. **200** `{ date, timeZone, slots: [{ start, end }] }`, times in UTC; **400** bad date; **404** unknown practitioner |
 
 ### Encounter
 | Method | Path | Who |
@@ -103,6 +108,9 @@ Content-Type: application/fhir+json
 
 Slot taken:
 → `409 Conflict` with `OperationOutcome` (`code: "conflict"`).
+
+Patient or practitioner doesn't exist, `status` isn't `booked`, or `start` is in the past:
+→ `400 Bad Request`.
 
 ## Status codes
 

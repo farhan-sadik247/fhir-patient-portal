@@ -81,6 +81,10 @@ Use this to revise before interviews.
 | 2026-12-18 | Seeding (`prisma db seed`, `tsx`), idempotent script, nested write | | `apps/api/prisma/seed.ts` | Mock data for `json-server` |
 | 2026-12-19 | One-to-many relation, foreign keys, composite index (column order) | | `apps/api/prisma/schema.prisma` | A parent object with an array of children |
 | 2026-12-19 | Race condition and flaky tests (files run in parallel on one database) | | `apps/api/test/patient.e2e-spec.ts` | Two `fetch` calls where the slower one wins |
+| 2026-12-19 | Cross-field validation, FHIR `instant` (time zone required) | | `apps/api/src/fhir/appointment/appointment.schema.ts` | A validator on a `FormGroup` |
+| 2026-12-19 | Exclusion constraint, hand-written migration (`--create-only`), 409 Conflict | | `apps/api/prisma/migrations/20261219133529_prevent_double_booking` | (none) |
+| 2026-12-19 | Row-level access: the access rule inside the query | | `apps/api/src/fhir/appointment/appointment-where.ts` | (none) |
+| 2026-12-19 | Pure functions with `now` as a parameter; `@Query({ schema })` | | `apps/api/src/slots/` | A pure pipe |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

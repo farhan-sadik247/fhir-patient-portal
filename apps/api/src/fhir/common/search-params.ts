@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { parseReference } from './reference.js';
 
 /**
  * Building blocks for FHIR search, shared by every resource.
@@ -140,6 +141,11 @@ export function parseBooleanParam(param: SearchParam): AndOr<boolean> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** All our resource ids are UUIDs. Anything else is a Postgres error (P2007). */
+export function isUuid(value: string): boolean {
+  return UUID.test(value);
+}
+
 /**
  * `_id`. Our ids are UUIDs. A non-UUID would reach Postgres as an error
  * (P2007, Lesson 13), so it's a 400 here, the same as `GET /fhir/Patient/xyz`.
@@ -147,11 +153,32 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function parseIdParam(param: SearchParam): AndOr<string> {
   const ids = parseTokenParam(param);
   for (const id of ids.flat()) {
-    if (!UUID.test(id)) {
+    if (!isUuid(id)) {
       throw new BadRequestException(`Invalid _id "${id}": expected a UUID`);
     }
   }
   return ids;
+}
+
+/**
+ * A reference parameter: `patient=<id>` or `patient=Patient/<id>`, both mean
+ * the same. Returns plain ids. https://hl7.org/fhir/R4/search.html#reference
+ */
+export function parseReferenceParam(
+  param: SearchParam,
+  type: string,
+): AndOr<string> {
+  return parseTokenParam(param).map((group) =>
+    group.map((value) => {
+      const id = value.includes('/') ? parseReference(value, type)?.id : value;
+      if (!id || !isUuid(id)) {
+        throw new BadRequestException(
+          `Invalid value "${value}" for ${param.name}: expected a UUID or ${type}/<UUID>`,
+        );
+      }
+      return id;
+    }),
+  );
 }
 
 // ── date parameters ─────────────────────────────────────────────────────────

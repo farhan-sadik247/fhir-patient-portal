@@ -14,7 +14,7 @@ Why this approach: see `DECISIONS.md` (ADR-002).
 
 > **The real schema is [`apps/api/prisma/schema.prisma`](../apps/api/prisma/schema.prisma).** This page is the plan; models move into the real file one phase at a time. The real file uses **Prisma 7** `generator`/`datasource` blocks (`prisma-client` generator, URL in `prisma.config.ts`), not the Prisma 6 style that tutorials show (see ADR-011).
 >
-> **Done so far:** `Patient` (migration `20261216074615_add_patient`, Lesson 11), `Role` + `User` (migration `20261217144210_add_user`, Lesson 19), `Practitioner` + `User.practitionerId` (migration `20261218125557_add_practitioner`, Lesson 23), `Appointment` (migration `20261219132839_add_appointment`, Lesson 26). Other relations (Encounter, ...) are added when those models arrive.
+> **Done so far:** `Patient` (migration `20261216074615_add_patient`, Lesson 11), `Role` + `User` (migration `20261217144210_add_user`, Lesson 19), `Practitioner` + `User.practitionerId` (migration `20261218125557_add_practitioner`, Lesson 23), `Appointment` (migration `20261219132839_add_appointment`, Lesson 26; overlap rule in `20261219133529_prevent_double_booking`, Lesson 28). Other relations (Encounter, ...) are added when those models arrive.
 >
 > Changes from this plan in the real file: ids are `@db.Uuid`; `Role` values are **lowercase** (`patient`, `practitioner`, `admin`) to match the role names in CLAUDE.md, the API spec and future JWT claims; `User` and `Appointment` relations use `onDelete: Restrict`.
 
@@ -191,5 +191,6 @@ model UploadJob {
 - **Versioning:** increment `versionId` in the service on every update and write it into `resource.meta.versionId`. Full history (`_history`) is out of scope.
 - **Search on `name`:** query `family` and `given` columns with `contains` + `mode: 'insensitive'`.
 - **Dates:** store UTC. The frontend shows Asia/Dhaka time.
+- **Rules that exist only in SQL:** `Appointment_end_after_start` (check) and `Appointment_no_double_booking` (exclusion constraint, ADR-014). Prisma's schema language can't describe them, so they are in a hand-written migration.
 - **Seed data:** `prisma/seed.ts` (`npm run seed`) creates 1 admin, 3 practitioners and 10 patients. Planned for Phases 3 and 4: appointments across the next 2 weeks, and some past encounters with prescriptions and lab results. Use fake names only.
 - **Later option:** a single generic `Resource` table (type + JSONB) is how real FHIR servers often work. Revisit this after the MVP as a learning exercise.

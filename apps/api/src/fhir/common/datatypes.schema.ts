@@ -49,6 +49,21 @@ export const fhirDate = z
     error: 'must be a real date as YYYY, YYYY-MM or YYYY-MM-DD',
   });
 
+/**
+ * FHIR `instant`: date, time with seconds, and a time zone (`Z` or `+06:00`).
+ * Without a zone, "10:00" could be any moment, so FHIR requires it.
+ * https://hl7.org/fhir/R4/datatypes.html#instant
+ * z.iso.datetime checks that the date is real, but allows missing seconds.
+ */
+const isoDateTime = z.iso.datetime({ offset: true });
+export const fhirInstant = z
+  .string()
+  .refine(
+    (value) =>
+      isoDateTime.safeParse(value).success && /T\d\d:\d\d:\d\d/.test(value),
+    { error: 'must be a date and time with a zone, e.g. 2026-12-20T04:00:00Z' },
+  );
+
 /** https://hl7.org/fhir/R4/datatypes.html#HumanName */
 export const humanName = z
   .looseObject({

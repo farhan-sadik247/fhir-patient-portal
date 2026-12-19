@@ -46,17 +46,19 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 ## Phase 3: Appointments and Encounters (week 4)
 **Learn:** transactions with Prisma, business rules in services, custom validation
 
-- [ ] Appointment module, overlap check (409 on conflict)
+- [x] Appointment module, overlap check (409 on conflict)
   - [x] Prisma model + migration
-  - [ ] Schema + mapper
-  - [ ] Create with overlap check
-  - [ ] Read, with access rules
-- [ ] Slots helper endpoint
-- [ ] Patient cancel flow
+  - [x] Schema + mapper
+  - [x] Create with overlap check
+  - [x] Read, with access rules
+- [x] Slots helper endpoint
+- [ ] Limit patient bookings to the times from the slots endpoint (proposed, not decided)
+- [ ] Patient cancel flow (`PUT /fhir/Appointment/:id`)
 - [ ] Encounter module; finishing an encounter sets appointment `fulfilled` (in one transaction)
-- [ ] Search by `patient`, `practitioner`, `date` (with `ge`/`le`), `status`
+- [ ] Search by `patient`, `practitioner`, `date` (with `ge`/`le`), `status` (Appointment done, Encounter to do)
 - [ ] Practitioners read and search only patients they have appointments with
-- [ ] Tests for overlap and access rules
+- [ ] Tests for overlap and access rules (Appointment done, Encounter to do)
+- [ ] Add appointments to the seed script
 
 ## Phase 4: Prescriptions, Results and Reminders (week 5–6)
 **Learn:** `@nestjs/schedule` cron, BullMQ producers and processors, event emitter
@@ -97,4 +99,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 3** (Appointments and Encounters): next step: Appointment schema + mapper (the table exists). Phase 2 is done.
+**Phase 3** (Appointments and Encounters): next step: Patient cancel flow (booking, reading and slots work). Phase 2 is done.

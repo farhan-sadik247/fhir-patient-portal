@@ -78,10 +78,10 @@ patient/
 ## Key flows
 
 ### Book an appointment
-1. Patient calls `POST /fhir/Appointment` with practitioner, start and end.
-2. Service checks the slot is free (no overlapping `booked` appointment for that practitioner).
-3. Saves with status `booked`, returns the FHIR Appointment.
-4. Reminder job is scheduled for 24h and 1h before start.
+1. Patient gets free times from `GET /api/practitioners/:id/slots?date=`.
+2. Patient calls `POST /fhir/Appointment` with practitioner, start and end.
+3. Service inserts it with status `booked`. A database constraint refuses an overlapping `booked` appointment for that practitioner, which becomes a 409 (ADR-014).
+4. Reminder job is scheduled for 24h and 1h before start (Phase 4).
 
 ### Medicine reminders
 1. When a `MedicationRequest` with `dosageInstruction.timing` is created, the service calculates dose times.

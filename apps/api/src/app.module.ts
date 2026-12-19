@@ -16,6 +16,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PatientModule } from './fhir/patient/patient.module.js';
 import { PractitionerModule } from './fhir/practitioner/practitioner.module.js';
+import { AppointmentModule } from './fhir/appointment/appointment.module.js';
+import { SlotsModule } from './slots/slots.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
 import { RolesGuard } from './auth/roles.guard.js';
@@ -41,6 +43,10 @@ import {
     PatientModule,
     // /fhir/Practitioner
     PractitionerModule,
+    // /fhir/Appointment
+    AppointmentModule,
+    // /api/practitioners/:id/slots
+    SlotsModule,
     // /api/auth/register, /api/auth/login, /api/auth/me
     AuthModule,
     // /api/admin/practitioners

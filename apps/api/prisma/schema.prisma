@@ -101,6 +101,10 @@ model Appointment {
   practitionerId String       @db.Uuid
   practitioner   Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
 
+  // Two more rules live only in SQL, because Prisma can't describe them (see
+  // the migration "prevent_double_booking"): `end` is after `start`, and one
+  // practitioner's `booked` appointments never overlap.
+
   // "This person's appointments between two dates". The id comes first: jump
   // to one person, then read their appointments already sorted by start.
   // (Postgres does not index foreign keys by itself.)

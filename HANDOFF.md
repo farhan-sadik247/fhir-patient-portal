@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-19
 **Current phase:** Phase 3 (Appointments and Encounters). Phase 2 is done.
-**Next step:** Lesson 27, Appointment schema + mapper (see section 4)
+**Next step:** Lesson 31, Patient cancel flow (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -64,7 +64,11 @@ End of day: `docker compose down` (keeps your data).
 | Practitioner module: model + migration `20261218125557_add_practitioner`, `GET /:id`, search (`_id`, `name`, `active`), `PUT` (self or admin), `practitionerId` in the token; shared code in `fhir/common`; 38 unit + 16 e2e tests | ✅ committed | [23 Practitioner module](docs/lessons/23-practitioner-module.md) |
 | `POST /api/admin/practitioners` (admin only): Practitioner + User in one transaction, admin-set first password; `AdminModule`; 5 unit + 6 e2e tests | ✅ committed | [24 Admin endpoint](docs/lessons/24-admin-practitioner-accounts.md) |
 | `npm run seed` (`prisma/seed.ts`, run by `tsx`): 1 admin, 3 doctors, 10 patients, skipped if the email exists; local database only; `SEED_PASSWORD` env; 19 unit tests. **Phase 2 done** | ✅ committed | [25 Seed script](docs/lessons/25-seed-script.md) |
-| `Appointment` model + migration `20261219132839_add_appointment`: required links to Patient and Practitioner (`Restrict`), indexes `[practitionerId, start]` and `[patientId, start]`; no module yet. Also fixed a flaky e2e test (total patient count) | ⏳ not committed yet | [26 Appointment table](docs/lessons/26-appointment-model.md) |
+| `Appointment` model + migration `20261219132839_add_appointment`: required links to Patient and Practitioner (`Restrict`), indexes `[practitionerId, start]` and `[patientId, start]`; no module yet. Also fixed a flaky e2e test (total patient count) | ✅ committed | [26 Appointment table](docs/lessons/26-appointment-model.md) |
+| Appointment schema + mapper: `fhirInstant`, end after start, exactly one patient and one practitioner | ⏳ not committed yet | [27 Schema and mapper](docs/lessons/27-appointment-schema-and-mapper.md) |
+| `POST /fhir/Appointment` (patient for self, admin for anyone); exclusion constraint in migration `20261219133529_prevent_double_booking` → 409; unknown person → 400 | ⏳ not committed yet | [28 Booking](docs/lessons/28-booking-without-double-booking.md) |
+| `GET /fhir/Appointment/:id` and search (`_id`, `patient`, `practitioner`, `date`, `status`), limited by `visibleTo(user)` | ⏳ not committed yet | [29 Read and access](docs/lessons/29-appointment-read-and-access.md) |
+| `GET /api/practitioners/:id/slots?date=` (`src/slots/`). Lessons 27–30 add 69 unit + 17 e2e tests | ⏳ not committed yet | [30 Slots](docs/lessons/30-slots-endpoint.md) |
 
 ## 3. What's NOT done yet
 
@@ -72,7 +76,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lesson 26 is not committed yet.** All checks passed after Lesson 26: `tsc`, lint, `format:check`, unit 283/283, e2e 102/102, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
+**Lessons 27–30 are not committed yet.** All checks passed after Lesson 30: `tsc`, lint, `format:check`, unit 352/352, e2e 119/119, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
 
 ### ⚠️ Known security gap
 
@@ -80,6 +84,7 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ### 📝 Homework (optional, before the next lesson)
 
+1. Exercises of [Lesson 27](docs/lessons/27-appointment-schema-and-mapper.md#exercise), [28](docs/lessons/28-booking-without-double-booking.md#exercise), [29](docs/lessons/29-appointment-read-and-access.md#exercise) and [30](docs/lessons/30-slots-endpoint.md#exercise): four lessons were built in one go, so do at least the first exercise of each.
 1. [Lesson 26 exercise](docs/lessons/26-appointment-model.md#exercise): match the SQL to the model, break a foreign key in prisma studio, write the overlap condition on paper (useful for Lesson 28).
 1. [Lesson 25 "Try it yourself" + exercise](docs/lessons/25-seed-script.md#try-it-yourself): log in as the seeded admin and as Rahim, add an 11th patient.
 1. [Lesson 24 "Try it yourself" + exercise](docs/lessons/24-admin-practitioner-accounts.md#try-it-yourself): make yourself an admin in prisma studio, create a doctor, send `role: admin` in the body.
@@ -101,19 +106,22 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ---
 
-## 4. Next step in detail: Lesson 27, Appointment schema + mapper
+## 4. Next step in detail: Lesson 31, Patient cancel flow
 
-The table exists (Lesson 26), but nothing writes to it yet. Plan for the module:
+Booking, reading and slots work (Lessons 26–30). Nothing can **change** an appointment yet: there is no `PUT`.
 
-| Lesson | Step |
-|---|---|
-| **27** | `appointmentSchema` (Zod: `status` codes, `end` > `start`, one Patient and one Practitioner in `participant`) + mapper (`parseReference()` fills the two foreign keys) |
-| 28 | `POST /fhir/Appointment` + overlap protection: exclusion constraint on `booked` rows per practitioner, its error → 409 |
-| 29 | Read + search with access rules |
-| 30 | Cancel flow |
+- `PUT /fhir/Appointment/:id`: a patient may only change their own from `booked` to `cancelled`. Practitioners may change the status of their own, admins anything.
+- Use `visibleTo(user)` in the update too.
+- `versionId` goes up by 1, and the `status` column and the JSON must change together (the mapper does both).
+- Decide: may a patient cancel an appointment that has already started?
 
-- The constraint needs a hand-written migration (`migrate dev --create-only`) and the `btree_gist` extension. Check that Prisma doesn't report drift afterwards.
-- Add appointments to the seed once the module exists.
+Then: Encounter module, and limiting practitioners to their own patients (closes the security gap in section 3).
+
+**Open questions (nothing is wrong, but decide before the frontend):**
+- `POST` accepts any length and any time of day. A patient could book a doctor for a whole day. Should patients be limited to the slots from the slots endpoint?
+- A patient can book two doctors at the same time.
+- A practitioner with `active: false` can still be booked.
+- Appointments are not in the seed yet.
 
 ## 5. Decisions made so far (and why)
 
@@ -144,6 +152,9 @@ The table exists (Lesson 26), but nothing writes to it yet. Plan for the module:
 | Practitioner accounts are created **only by an admin** (`POST /api/admin/practitioners`), who sets the first password (no change-password or invite flow yet); `@Roles('admin')` on the controller class; the role is never read from the body | [Lesson 24](docs/lessons/24-admin-practitioner-accounts.md) |
 | Seed = plain script without Nest, reusing mappers and `hashPassword`; email is the key, existing accounts are **skipped, never overwritten**; refuses `NODE_ENV=production` and any non-localhost database; `SEED_PASSWORD` is not in `envSchema` (the API doesn't need it); new devDependency `tsx` | [Lesson 25](docs/lessons/25-seed-script.md) |
 | `Appointment.status` is text, not a Postgres enum (FHIR codes are checked by Zod, like `gender`); exactly one patient and one practitioner per appointment, as foreign keys; overlap protection planned as a Postgres **exclusion constraint** in Lesson 28 | [Lesson 26](docs/lessons/26-appointment-model.md) |
+| Double booking is stopped by a Postgres **exclusion constraint**, not a query; the service only translates `23P01` → 409 | [ADR-014](docs/DECISIONS.md), [Lesson 28](docs/lessons/28-booking-without-double-booking.md) |
+| Appointments: someone else's is a **404** (access rule is in the `where`), a search for other people's is empty; new ones must be `booked` and in the future, also for admins | [Lesson 29](docs/lessons/29-appointment-read-and-access.md) |
+| Slots are calculated, not stored: 20 minutes, 09:00–17:00 Dhaka, every day, the same for all practitioners; under `/api`, not `/fhir` | [Lesson 30](docs/lessons/30-slots-endpoint.md) |
 | Health check hand-written (no `@nestjs/terminus`); full path `api/health` on the controller, **no global prefix** (FHIR stays under `/fhir`) | [Lesson 05](docs/lessons/05-health-endpoint.md) |
 | API runs on **3001** (Next.js will use 3000); default now lives in `env.schema.ts` | `apps/api/src/config/env.schema.ts` |
 | Ports bound to `127.0.0.1` only | `docker-compose.yml` |
@@ -189,6 +200,8 @@ The table exists (Lesson 26), but nothing writes to it yet. Plan for the module:
 - **Inside `$transaction(async (tx) => ...)`, pass `tx`** to every query. A query on the normal client runs outside the transaction and is not rolled back.
 - **Deleting test users:** `Appointment` and `User` rows before their `Patient` (`onDelete: Restrict`).
 - **e2e files run in parallel on one database:** never assert on a total row count, only on your own rows (Lesson 26).
+- **Prisma: `{ patientId: undefined }` means no filter**, so it returns everyone's rows. Use `visibleTo(user)` for appointments.
+- **Some rules are only in SQL** (no double booking, end after start). Look in the `prevent_double_booking` migration, not in `schema.prisma`.
 - **Every new route needs a token by default.** Add `@Roles()` (without it, any logged-in user may call it) or `@Public()`. In e2e tests, use `loginAs(app, 'admin')` from `test/auth-helper.ts`.
 - **Admin login:** `npm run seed`, then `admin@portal.test` with `SEED_PASSWORD` from `.env`. Changing `SEED_PASSWORD` later does not change existing accounts.
 - **Prisma 7 never seeds by itself:** `migrate dev` and `migrate reset` don't run the seed. Run `npm run seed`.
