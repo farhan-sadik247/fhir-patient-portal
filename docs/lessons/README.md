@@ -32,6 +32,7 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 23 | [The Practitioner module](23-practitioner-module.md) | Practitioner module | The seven files of a FHIR resource, what to share and what not, CodeableConcept, boolean search, allow-list vs deny-list checks, `practitionerId` in the token |
 | 24 | [Admin creates practitioner accounts](24-admin-practitioner-accounts.md) | Admin endpoint | Provisioning vs self-registration, class-level `@Roles()`, orchestrating service, module `exports`/`imports`, role never read from the body, rollback |
 | 25 | [Seed script with fake users](25-seed-script.md) | Seed script | Seeding, idempotent scripts, `tsx`, nested writes, reusing plain functions outside Nest, refusing to run on a real server |
+| 26 | [The Appointment table](26-appointment-model.md) | Appointment module (part 1: model) | One-to-many relation, foreign keys, composite index order, why check-then-save double books, flaky tests |
 
 ## How to revise
 

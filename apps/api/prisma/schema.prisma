@@ -47,6 +47,10 @@ model Patient {
   // Back side of the relation: no column here, Prisma uses it for queries.
   user User?
 
+  // Back side of one-to-many: also no column here. The link is stored in
+  // Appointment.patientId.
+  appointments Appointment[]
+
   // Range searches on birthdate (ge/le) can use this index.
   // No index on family/given: a "contains" search (ILIKE '%hoss%') can't use a
   // normal index. If that ever gets slow, add a pg_trgm (trigram) index.
@@ -70,6 +74,38 @@ model Practitioner {
 
   // The login account for this practitioner, if they have one (see User).
   user User?
+
+  // Back side of one-to-many (see Appointment.practitionerId).
+  appointments Appointment[]
+}
+
+// FHIR Appointment: one patient meets one practitioner at a set time.
+// https://hl7.org/fhir/R4/appointment.html
+// FHIR keeps both people in a `participant` list. We copy their ids out into
+// two foreign keys, so Postgres guarantees that both really exist.
+model Appointment {
+  id          String   @id @default(uuid()) @db.Uuid
+  versionId   Int      @default(1)
+  lastUpdated DateTime @updatedAt
+  resource    Json
+
+  // Search columns (copied out of `resource`)
+  status String // proposed | booked | fulfilled | cancelled | noshow
+  start  DateTime // UTC
+  end    DateTime // UTC
+
+  // Many appointments per patient and per practitioner, so no @unique here.
+  // Restrict = a person with appointments can't be deleted (ADR-007).
+  patientId      String       @db.Uuid
+  patient        Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitionerId String       @db.Uuid
+  practitioner   Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+
+  // "This person's appointments between two dates". The id comes first: jump
+  // to one person, then read their appointments already sorted by start.
+  // (Postgres does not index foreign keys by itself.)
+  @@index([practitionerId, start])
+  @@index([patientId, start])
 }
 
 // ─── Accounts ────────────────────────────────────────────────────────────────

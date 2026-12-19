@@ -79,6 +79,8 @@ Use this to revise before interviews.
 | 2026-12-18 | Allow-list authorization (list who may, refuse the rest) | | `apps/api/src/fhir/practitioner/practitioner.service.ts` | (none) |
 | 2026-12-18 | Class-level `@Roles()`; a service that orchestrates other modules' services in one transaction | | `apps/api/src/admin/` | `canActivate` on a parent route; a facade service |
 | 2026-12-18 | Seeding (`prisma db seed`, `tsx`), idempotent script, nested write | | `apps/api/prisma/seed.ts` | Mock data for `json-server` |
+| 2026-12-19 | One-to-many relation, foreign keys, composite index (column order) | | `apps/api/prisma/schema.prisma` | A parent object with an array of children |
+| 2026-12-19 | Race condition and flaky tests (files run in parallel on one database) | | `apps/api/test/patient.e2e-spec.ts` | Two `fetch` calls where the slower one wins |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

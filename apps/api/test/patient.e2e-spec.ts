@@ -95,8 +95,6 @@ describe('/fhir/Patient (e2e)', () => {
     });
 
     it('lists every validation problem as its own issue, and saves nothing', async () => {
-      const before = await prisma.patient.count();
-
       const res = await api
         .post('/fhir/Patient')
         .set('Content-Type', 'application/fhir+json')
@@ -123,7 +121,11 @@ describe('/fhir/Patient (e2e)', () => {
         'gender',
         'birthDate',
       ]);
-      expect(await prisma.patient.count()).toBe(before);
+      // Look for this patient only: other e2e files add patients in parallel,
+      // so the total number of rows can change during this test.
+      expect(await prisma.patient.count({ where: { gender: 'banana' } })).toBe(
+        0,
+      );
     });
 
     it('keeps FHIR fields the schema does not check', async () => {

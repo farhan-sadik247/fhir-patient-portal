@@ -47,6 +47,10 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 **Learn:** transactions with Prisma, business rules in services, custom validation
 
 - [ ] Appointment module, overlap check (409 on conflict)
+  - [x] Prisma model + migration
+  - [ ] Schema + mapper
+  - [ ] Create with overlap check
+  - [ ] Read, with access rules
 - [ ] Slots helper endpoint
 - [ ] Patient cancel flow
 - [ ] Encounter module; finishing an encounter sets appointment `fulfilled` (in one transaction)
@@ -93,4 +97,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 3** (Appointments and Encounters): next step: Appointment module with overlap check. Phase 2 is done.
+**Phase 3** (Appointments and Encounters): next step: Appointment schema + mapper (the table exists). Phase 2 is done.
