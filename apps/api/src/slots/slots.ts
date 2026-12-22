@@ -38,6 +38,21 @@ export function slotsOfDay(date: string): TimeRange[] {
   return slots;
 }
 
+/** 'en-CA' writes dates as YYYY-MM-DD. */
+const dhakaDay = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE });
+
+/**
+ * True if this is exactly one of our slots, free or not. Compares with the
+ * list the slots endpoint offers, so the two can't disagree.
+ */
+export function isSlot({ start, end }: TimeRange): boolean {
+  return slotsOfDay(dhakaDay.format(start)).some(
+    (slot) =>
+      slot.start.getTime() === start.getTime() &&
+      slot.end.getTime() === end.getTime(),
+  );
+}
+
 /**
  * Same rule as the database constraint: touching is not overlapping, so
  * 10:00-10:20 and 10:20-10:40 fit next to each other.

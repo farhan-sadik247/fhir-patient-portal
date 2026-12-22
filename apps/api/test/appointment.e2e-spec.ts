@@ -126,8 +126,7 @@ describe('Appointments and slots (e2e)', () => {
     it('409 for an overlap, whoever asks', async () => {
       await booked(asRahim, appointment(rahim, nusrat));
 
-      const overlap = appointment(ayesha, nusrat, '04:10', '04:30');
-      const res = await book(asAyesha, overlap)
+      const res = await book(asAyesha, appointment(ayesha, nusrat))
         .expect(409)
         .expect('Content-Type', FHIR_JSON);
       expect(res.body).toEqual({
@@ -141,7 +140,22 @@ describe('Appointments and slots (e2e)', () => {
           },
         ],
       });
-      await book(asAdmin, overlap).expect(409);
+      // Partly over it. Only an admin can ask for a time like this.
+      await book(asAdmin, appointment(ayesha, nusrat, '04:10', '04:30')).expect(
+        409,
+      );
+    });
+
+    it('patients book slots only, admins any time', async () => {
+      const long = appointment(rahim, nusrat, '04:00', '05:00');
+      const res = await book(asRahim, long).expect(400);
+      expect(res.body.issue[0].diagnostics).toBe(
+        `start: must be a slot from GET /api/practitioners/${nusrat}/slots, with its end`,
+      );
+      await book(asRahim, appointment(rahim, nusrat, '21:00', '21:20')).expect(
+        400,
+      );
+      await book(asAdmin, long).expect(201);
     });
 
     it('no conflict right after, with another doctor, or once cancelled', async () => {

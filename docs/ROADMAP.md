@@ -52,7 +52,7 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
   - [x] Create with overlap check
   - [x] Read, with access rules
 - [x] Slots helper endpoint
-- [ ] Limit patient bookings to the times from the slots endpoint (proposed, not decided)
+- [x] Limit patient bookings to the times from the slots endpoint (admins may book any time)
 - [x] Patient cancel flow (`PUT /fhir/Appointment/:id`)
 - [x] Encounter module; finishing an encounter sets appointment `fulfilled` (in one transaction)
   - [x] Prisma model + migration (appointment optional, at most one encounter each)

@@ -45,6 +45,8 @@ No `POST`: practitioners are created with their account by `POST /api/admin/prac
 | GET | `/fhir/Appointment?patient=&practitioner=&date=&status=` | P (own only), D (own only), A |
 | PUT | `/fhir/Appointment/:id` | P (cancel own), D (status changes on own), A |
 
+> `POST`: patients may only book an exact slot from the slots endpoint (**400** otherwise); admins any future time.
+>
 > `PUT`: patients may only change their own `booked` appointment to `cancelled`, before it starts; practitioners only the status. Forbidden change **403**, already cancelled or started **400**, changed by someone else in the meantime **409**. Someone else's appointment gives **404**, the same as an unknown id. Searching for other people's appointments gives an empty Bundle.
 
 Extra (non-FHIR helper):

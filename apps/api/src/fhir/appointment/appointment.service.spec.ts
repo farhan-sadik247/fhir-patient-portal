@@ -116,6 +116,19 @@ describe('AppointmentService', () => {
       expect(prisma.appointment.create).not.toHaveBeenCalled();
     });
 
+    it('only an admin may book a time that is not a slot', async () => {
+      prisma.appointment.create.mockResolvedValue(row);
+      const wholeDay = { ...body, end: '2035-03-05T11:00:00Z' };
+
+      await expect(service.create(wholeDay, PATIENT)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.appointment.create).not.toHaveBeenCalled();
+
+      await service.create(wholeDay, ADMIN);
+      expect(prisma.appointment.create).toHaveBeenCalledOnce();
+    });
+
     it('409 when the exclusion constraint refuses the row', async () => {
       prisma.appointment.create.mockRejectedValue(
         dbError('P2039', { originalCode: '23P01' }),

@@ -13,6 +13,7 @@ import type {
   Prisma,
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { isSlot } from '../../slots/slots.js';
 import {
   foreignKeyViolation,
   isExclusionViolation,
@@ -45,9 +46,10 @@ export class AppointmentService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Books an appointment. Patients book for themselves, admins for anyone.
-   * 403 not your booking, 400 wrong status / in the past / unknown person,
-   * 409 the practitioner is busy.
+   * Books an appointment. Patients book one slot for themselves, admins any
+   * time for anyone.
+   * 403 not your booking, 400 wrong status / in the past / not a slot /
+   * unknown person, 409 the practitioner is busy.
    */
   async create(
     appointment: FhirAppointment,
@@ -62,6 +64,12 @@ export class AppointmentService {
     }
     if (data.start <= new Date()) {
       throw new BadRequestException('start: must be in the future');
+    }
+    // "Who is free to choose": any other role gets the slot rule.
+    if (user.role !== 'admin' && !isSlot(data)) {
+      throw new BadRequestException(
+        `start: must be a slot from GET /api/practitioners/${data.practitionerId}/slots, with its end`,
+      );
     }
 
     try {

@@ -92,8 +92,9 @@ export class AppointmentController {
   @ApiOperation({
     summary: 'Book an appointment',
     description:
-      'Patients book for themselves, admins for anyone. Status must be ' +
-      '`booked`. Free times: `GET /api/practitioners/{id}/slots`.',
+      'Status must be `booked`. Patients book for themselves, and only a ' +
+      'time from `GET /api/practitioners/{id}/slots`. Admins book any ' +
+      'future time for anyone.',
   })
   @ApiBody({
     schema: { type: 'object' },

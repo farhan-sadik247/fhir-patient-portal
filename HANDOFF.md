@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-22
 **Current phase:** Phase 3 (Appointments and Encounters). Phase 2 is done.
-**Next step:** Lesson 38, appointments and visits in the seed (see section 4)
+**Next step:** Lesson 39, appointments and visits in the seed (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -75,7 +75,8 @@ End of day: `docker compose down` (keeps your data).
 | `POST /fhir/Encounter` and `GET /:id`; appointment must match both people; `visibleTo` and `uniqueViolationIndex` moved to `fhir/common`. 13 unit + 6 e2e tests | ✅ committed | [34 Create and read](docs/lessons/34-encounter-create-and-read.md) |
 | `PUT /fhir/Encounter/:id`; `finished` → appointment `fulfilled` in one transaction (`AppointmentService.fulfil()`, exported). 14 unit + 5 e2e tests | ✅ committed | [35 Finish a visit](docs/lessons/35-finish-encounter-transaction.md) |
 | `GET /fhir/Encounter` search (`_id`, `patient`, `practitioner`, `date`, `status`), newest first, no start at the top. 6 unit + 4 e2e tests. **Encounter module done** | ✅ committed | [36 Encounter search](docs/lessons/36-encounter-search.md) |
-| Practitioners read and search only their own patients (`patientsVisibleTo()` in `patient-where.ts`). 4 unit + 6 e2e tests | ⏳ not committed yet | [37 Own patients](docs/lessons/37-practitioners-own-patients.md) |
+| Practitioners read and search only their own patients (`patientsVisibleTo()` in `patient-where.ts`). 4 unit + 6 e2e tests | ✅ committed | [37 Own patients](docs/lessons/37-practitioners-own-patients.md) |
+| Patients can only book an exact slot (`isSlot()` in `slots.ts`), admins any future time. 9 unit + 1 e2e tests | ⏳ not committed yet | [38 Slots only](docs/lessons/38-patients-book-slots-only.md) |
 
 ## 3. What's NOT done yet
 
@@ -83,7 +84,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lesson 37 is not committed yet** (36 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 428/428, e2e 143/143, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
+**Lesson 38 is not committed yet** (37 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 437/437, e2e 144/144, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
 
 ### Access to patients
 
@@ -113,17 +114,16 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 ---
 
-## 4. Next step in detail: Lesson 38, appointments and visits in the seed
+## 4. Next step in detail: Lesson 39, appointments and visits in the seed
 
 The seeded doctors see **no patients** until someone books (Lesson 37), so a demo looks empty. Farhan wants **two points at a time**.
 
 - Add fake appointments (past and coming) and a few finished encounters to `prisma/seed.ts`.
-- It must stay safe to run twice, and the dates must be relative to today.
+- Dates relative to today, on real slots (`slotsOfDay`). Safe to run twice: skip this part if the seeded doctors already have any appointments or visits.
 
 Then decide the open questions below; after that Phase 3 is done and Phase 4 (prescriptions) starts.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
-- `POST` accepts any length and any time of day. A patient could book a doctor for a whole day. Should patients be limited to the slots from the slots endpoint?
 - A patient can book two doctors at the same time.
 - A practitioner with `active: false` can still be booked.
 - Appointments are not in the seed yet.
@@ -132,6 +132,7 @@ Then decide the open questions below; after that Phase 3 is done and Phase 4 (pr
 
 | Decision | Where recorded |
 |---|---|
+| Patients book **exact slots only** (400 otherwise); admins may book any future time | [Lesson 38](docs/lessons/38-patients-book-slots-only.md) |
 | Finishing a visit whose appointment is `cancelled`/`noshow` is a **409**, not a silent change; a finished encounter can't be reopened or lose its appointment (400) | [Lesson 35](docs/lessons/35-finish-encounter-transaction.md) |
 | A practitioner may record a **walk-in for any patient**, and that gives them access to the patient | [Lesson 34](docs/lessons/34-encounter-create-and-read.md) |
 | "Own patient" = a **non-cancelled appointment or any recorded visit**; anyone else's is a 404. Doctors can't look up a new walk-in by name: an admin gives the id | [Lesson 37](docs/lessons/37-practitioners-own-patients.md) |

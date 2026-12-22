@@ -133,7 +133,7 @@ Required: `name` (at least one with `family` or `given`). Each `qualification` n
 }
 ```
 `status` values used: `proposed | booked | fulfilled | cancelled | noshow`.
-Rules: `start` and `end` are required, with a time zone, and `end` > `start`; exactly one `Patient/<UUID>` and one `Practitioner/<UUID>` in `participant` (others are kept); a new appointment must be `booked` and in the future; no overlapping `booked` appointment for the same practitioner (409); on update, patients may only change `booked` → `cancelled` and only before `start`; practitioners may only change `status`.
+Rules: `start` and `end` are required, with a time zone, and `end` > `start`; exactly one `Patient/<UUID>` and one `Practitioner/<UUID>` in `participant` (others are kept); a new appointment must be `booked` and in the future, and for patients exactly one slot (20 minutes, 09:00–17:00 Dhaka); no overlapping `booked` appointment for the same practitioner (409); on update, patients may only change `booked` → `cancelled` and only before `start`; practitioners may only change `status`.
 
 **Search params:** `_id`, `patient`, `practitioner`, `date` (the start, as a UTC day; supports prefixes, e.g. `date=ge2026-12-01`), `status`. `patient` and `practitioner` accept `<UUID>` or `Type/<UUID>`.
 

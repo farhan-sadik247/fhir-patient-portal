@@ -44,6 +44,7 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 35 | [Finishing a visit in one transaction](35-finish-encounter-transaction.md) | Encounter module (part 4) | Interactive transactions, rollback, exporting a service |
 | 36 | [Searching encounters](36-encounter-search.md) | Encounter module (part 5) | Sorting with empty values, NULL in comparisons, copy vs share |
 | 37 | [Practitioners see only their own patients](37-practitioners-own-patients.md) | Limit practitioners to their own patients | Relation filters (`some`), least privilege |
+| 38 | [Patients book slots only](38-patients-book-slots-only.md) | Limit patient bookings to slots | Single source of truth, enforcing on the server, `Intl.DateTimeFormat` |
 
 ## How to revise
 

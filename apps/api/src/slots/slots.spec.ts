@@ -4,6 +4,7 @@ import type { PrismaService } from '../prisma/prisma.service.js';
 import {
   type TimeRange,
   freeSlots,
+  isSlot,
   overlaps,
   slotsOfDay,
   slotsQuerySchema,
@@ -24,6 +25,24 @@ describe('slotsOfDay', () => {
     expect(slots).toHaveLength(24);
     expect(slots[0]).toEqual(range('03:00', '03:20'));
     expect(slots[23]).toEqual(range('10:40', '11:00'));
+  });
+});
+
+describe('isSlot', () => {
+  it('accepts every slot the endpoint offers', () => {
+    expect(slotsOfDay('2035-03-05').every(isSlot)).toBe(true);
+  });
+
+  it.each([
+    ['between two slots', range('04:10', '04:30')],
+    ['two slots long', range('04:00', '04:40')],
+    ['too short', range('04:00', '04:10')],
+    ['the whole day', range('03:00', '11:00')],
+    ['before opening', range('02:40', '03:00')],
+    ['after closing', range('11:00', '11:20')],
+    ['at night: already the next day in Dhaka', range('21:00', '21:20')],
+  ])('refuses %s', (_label, time) => {
+    expect(isSlot(time)).toBe(false);
   });
 });
 
