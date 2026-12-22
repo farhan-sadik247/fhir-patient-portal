@@ -39,6 +39,7 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 30 | [The slots endpoint](30-slots-endpoint.md) | Slots helper endpoint | Pure functions, overlap formula, `@Query({ schema })`, importing another module |
 | 31 | [Cancelling an appointment](31-cancel-and-update-appointment.md) | Patient cancel flow | State transition rules, optimistic locking, `@Put`, deep equality |
 | 32 | [The Encounter table](32-encounter-table.md) | Encounter module (part 1) | Optional one-to-one relation, `@unique` with NULLs |
+| 33 | [Encounter schema and mapper](33-encounter-schema-and-mapper.md) | Encounter module (part 2) | Cross-field rules, Coding, `null` vs `undefined` in Prisma |
 
 ## How to revise
 

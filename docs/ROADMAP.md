@@ -56,7 +56,7 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 - [x] Patient cancel flow (`PUT /fhir/Appointment/:id`)
 - [ ] Encounter module; finishing an encounter sets appointment `fulfilled` (in one transaction)
   - [x] Prisma model + migration (appointment optional, at most one encounter each)
-  - [ ] Schema + mapper
+  - [x] Schema + mapper
   - [ ] Create, read, update
   - [ ] Search
 - [ ] Search by `patient`, `practitioner`, `date` (with `ge`/`le`), `status` (Appointment done, Encounter to do)
@@ -103,4 +103,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 3** (Appointments and Encounters): next step: Encounter schema and mapper (booking, reading, cancelling and slots work). Phase 2 is done.
+**Phase 3** (Appointments and Encounters): next step: Encounter create, read and update (booking, reading, cancelling and slots work). Phase 2 is done.

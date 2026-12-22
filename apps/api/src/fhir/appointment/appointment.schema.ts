@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import type { Appointment as FhirAppointment } from '@medplum/fhirtypes';
-import { fhirInstant, fhirString } from '../common/datatypes.schema.js';
-import { parseReference } from '../common/reference.js';
-import { isUuid } from '../common/search-params.js';
+import {
+  fhirInstant,
+  fhirString,
+  hasExactlyOne,
+} from '../common/datatypes.schema.js';
 
 /**
  * The statuses we use, out of FHIR's ten.
@@ -34,17 +36,9 @@ const participant = z.looseObject({
   status: z.enum(PARTICIPATION_STATUSES),
 });
 
-/** True if exactly one participant is a `type`, and its id is a UUID. */
-function hasExactlyOne(
-  type: string,
-  participants: z.infer<typeof participant>[],
-): boolean {
-  const references = participants
-    .map((p) => p.actor?.reference ?? '')
-    .filter((reference) => reference.startsWith(`${type}/`));
-  const id = parseReference(references[0] ?? '', type)?.id;
-  return references.length === 1 && id !== undefined && isUuid(id);
-}
+/** The people (and rooms) in a participant list, as "Type/id". */
+const actorsOf = (list: z.infer<typeof participant>[]) =>
+  list.map((p) => p.actor?.reference);
 
 /**
  * The body of POST /fhir/Appointment, checked before the controller runs.
@@ -69,10 +63,10 @@ export const appointmentSchema = z
     // Other participants (a room, a relative) are allowed and kept.
     participant: z
       .array(participant)
-      .refine((list) => hasExactlyOne('Patient', list), {
+      .refine((list) => hasExactlyOne('Patient', actorsOf(list)), {
         error: 'needs exactly one Patient/<UUID>',
       })
-      .refine((list) => hasExactlyOne('Practitioner', list), {
+      .refine((list) => hasExactlyOne('Practitioner', actorsOf(list)), {
         error: 'needs exactly one Practitioner/<UUID>',
       }),
   })

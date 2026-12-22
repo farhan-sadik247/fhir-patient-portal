@@ -153,6 +153,7 @@ Rules: `start` and `end` are required, with a time zone, and `end` > `start`; ex
 }
 ```
 `status` values used: `planned | in-progress | finished | cancelled`.
+Rules: one `Patient/<UUID>` in `subject`; exactly one `Practitioner/<UUID>` in `participant` (others are kept); at most one `appointment` (none for a walk-in); `class.code` required; `period.start` required when `in-progress` or `finished`, `period.end` when `finished`, and `end` > `start`.
 When an Encounter linked to an Appointment is `finished`, set the Appointment to `fulfilled`.
 
 **Search params:** `_id`, `patient`, `practitioner`, `date`, `status`.

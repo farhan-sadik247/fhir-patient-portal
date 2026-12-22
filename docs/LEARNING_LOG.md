@@ -87,6 +87,7 @@ Use this to revise before interviews.
 | 2026-12-19 | Pure functions with `now` as a parameter; `@Query({ schema })` | | `apps/api/src/slots/` | A pure pipe |
 | 2026-12-22 | Optimistic locking (`versionId` in the `where` → 409), state transition rules on a full-replace `PUT` | | `apps/api/src/fhir/appointment/appointment.service.ts` | ETag / `If-Match` check |
 | 2026-12-22 | Optional one-to-one relation (`?` + `@unique`; NULLs never collide) | | `apps/api/prisma/schema.prisma` | Optional property |
+| 2026-12-22 | Cross-field validation (`.refine()` on the object with `path`); Prisma `null` (clear) vs `undefined` (leave) | | `apps/api/src/fhir/encounter/` | Validator on a `FormGroup` |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

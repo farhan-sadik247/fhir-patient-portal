@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { parsePartialDate } from './search-params.js';
+import { parseReference } from './reference.js';
+import { isUuid, parsePartialDate } from './search-params.js';
 
 /**
  * Zod schemas for the FHIR datatypes that several resources use.
@@ -63,6 +64,21 @@ export const fhirInstant = z
       isoDateTime.safeParse(value).success && /T\d\d:\d\d:\d\d/.test(value),
     { error: 'must be a date and time with a zone, e.g. 2026-12-20T04:00:00Z' },
   );
+
+/** True for "Type/<UUID>" of the given type. Our ids are always UUIDs. */
+export function isReferenceTo(type: string, reference: string): boolean {
+  const id = parseReference(reference, type)?.id;
+  return id !== undefined && isUuid(id);
+}
+
+/** True if exactly one reference is a `type`, and its id is a UUID. */
+export function hasExactlyOne(
+  type: string,
+  references: (string | undefined)[],
+): boolean {
+  const ofType = references.filter((ref) => ref?.startsWith(`${type}/`));
+  return ofType.length === 1 && isReferenceTo(type, ofType[0] ?? '');
+}
 
 /** https://hl7.org/fhir/R4/datatypes.html#HumanName */
 export const humanName = z
