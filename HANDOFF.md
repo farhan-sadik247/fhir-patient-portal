@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-22
 **Current phase:** Phase 3 (Appointments and Encounters). Phase 2 is done.
-**Next step:** Lesson 34, Encounter create, read, update (see section 4)
+**Next step:** Lesson 35, Encounter update and `fulfilled` (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -71,7 +71,8 @@ End of day: `docker compose down` (keeps your data).
 | `GET /api/practitioners/:id/slots?date=` (`src/slots/`). Lessons 27–30 add 69 unit + 17 e2e tests | ✅ committed | [30 Slots](docs/lessons/30-slots-endpoint.md) |
 | `PUT /fhir/Appointment/:id`: patient cancels before the start, practitioner changes status only, admin anything; `versionId` check → 409. 12 unit + 3 e2e tests | ✅ committed | [31 Cancel](docs/lessons/31-cancel-and-update-appointment.md) |
 | `Encounter` model + migration `20261222084511_add_encounter`: links to Patient and Practitioner, optional `@unique` `appointmentId`; no module yet | ✅ committed | [32 Encounter table](docs/lessons/32-encounter-table.md) |
-| Encounter schema + mapper (`src/fhir/encounter/`), `hasExactlyOne`/`isReferenceTo` shared in `datatypes.schema.ts`; no routes yet | ⏳ not committed yet | [33 Schema and mapper](docs/lessons/33-encounter-schema-and-mapper.md) |
+| Encounter schema + mapper (`src/fhir/encounter/`), `hasExactlyOne`/`isReferenceTo` shared in `datatypes.schema.ts`; no routes yet | ✅ committed | [33 Schema and mapper](docs/lessons/33-encounter-schema-and-mapper.md) |
+| `POST /fhir/Encounter` and `GET /:id`; appointment must match both people; `visibleTo` and `uniqueViolationIndex` moved to `fhir/common`. 13 unit + 6 e2e tests | ⏳ not committed yet | [34 Create and read](docs/lessons/34-encounter-create-and-read.md) |
 
 ## 3. What's NOT done yet
 
@@ -79,7 +80,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lesson 33 is not committed yet** (32 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 391/391, e2e 122/122. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
+**Lesson 34 is not committed yet** (33 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 404/404, e2e 128/128, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
 
 ### ⚠️ Known security gap
 
@@ -109,14 +110,14 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ---
 
-## 4. Next step in detail: Lesson 34, Encounter create, read, update
+## 4. Next step in detail: Lesson 35, Encounter update and `fulfilled`
 
-Table, schema and mapper exist (Lessons 32–33). There are no routes yet. Farhan wants **two points at a time**.
+Create and read work (Lesson 34). Farhan wants **two points at a time**.
 
-- The practitioner in the encounter (or an admin) creates and updates; patients read their own.
-- Check that patient and practitioner match the linked appointment's.
-- `finished` sets the appointment to `fulfilled` in one transaction, adding 1 to its `versionId`.
-- Then Lesson 35: search.
+- `PUT /fhir/Encounter/:id`: the practitioner's own, or an admin; version check like Appointment (Lesson 31).
+- `finished` sets the linked appointment to `fulfilled` in one transaction: column **and** JSON, and `versionId` + 1. Also when `POST` creates one that is already `finished` (**gap today**: the appointment stays `booked`).
+- Decide: what if the appointment is `cancelled` or `noshow`?
+- Then Lesson 36: search.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - `POST` accepts any length and any time of day. A patient could book a doctor for a whole day. Should patients be limited to the slots from the slots endpoint?
@@ -128,6 +129,7 @@ Table, schema and mapper exist (Lessons 32–33). There are no routes yet. Farha
 
 | Decision | Where recorded |
 |---|---|
+| A practitioner may record a **walk-in for any patient**. Revisit when practitioners are limited to their own patients: a walk-in would grant access | [Lesson 34](docs/lessons/34-encounter-create-and-read.md) |
 | An Encounter's appointment is **optional** (walk-ins) and **at most one** encounter per appointment (`@unique`) | [Lesson 32](docs/lessons/32-encounter-table.md) |
 | Keep NestJS 12 defaults: **Vitest** (not Jest), **oxlint** (not ESLint), **ESM** | [ADR-009](docs/DECISIONS.md) |
 | Removed NestJS Observe, `@nestjs/mau`, `deploy` script and generated AI-agent files | ADR-009 |
@@ -194,7 +196,7 @@ Table, schema and mapper exist (Lessons 32–33). There are no routes yet. Farha
 - **Swagger can't see interfaces** (`FhirPatient`), and `@Query()` with no name gives it nothing: add `@ApiBody`/`@ApiQuery` by hand. Swagger decorators never validate input.
 - **No `{ schema }`, no validation.** `@Body() body: FhirPatient` alone checks nothing at runtime; it must be `@Body({ schema: patientSchema })`.
 - **`z.object` drops unknown keys;** use `z.looseObject` for FHIR. Zod 4 uses `{ error: '...' }`, not Zod 3's `{ message }`.
-- **Prisma 7 + driver adapter: P2002 has no `meta.target`.** The violated index is in `meta.driverAdapterError.cause.constraint.index` (see `uniqueViolationIndex()` in `users.service.ts`).
+- **Prisma 7 + driver adapter: P2002 has no `meta.target`.** The violated index is in `meta.driverAdapterError.cause.constraint.index` (see `uniqueViolationIndex()` in `fhir/common/prisma-errors.ts`).
 - **Vitest hides `console.log` here.** To peek at a value in a throwaway test, use a failing `expect(value).toBe('x')` and read "Received".
 - **psql user/db are `portal`/`portal`:** `docker compose exec postgres psql -U portal -d portal`.
 - **`npm audit` shows 5 dev-tool warnings** (Prisma CLI config via `effect`, `@nestjs/cli` via `minimatch`). Not from our runtime deps; wait for a deliberate Prisma upgrade (ADR-011). Don't run `npm audit fix --force`.

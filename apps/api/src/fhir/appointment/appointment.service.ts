@@ -18,13 +18,14 @@ import {
   isExclusionViolation,
   isRecordNotFound,
 } from '../common/prisma-errors.js';
+import { visibleTo } from '../common/visible-to.js';
 import {
   type AppointmentWriteData,
   toAppointmentData,
   toFhirAppointment,
 } from './appointment.mapper.js';
 import type { AppointmentSearch } from './appointment-search.js';
-import { buildAppointmentWhere, visibleTo } from './appointment-where.js';
+import { buildAppointmentWhere } from './appointment-where.js';
 
 /** One page of search results plus the number of matches on all pages. */
 export interface AppointmentSearchResult {

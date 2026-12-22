@@ -20,6 +20,19 @@ export function foreignKeyViolation(error: unknown): string | undefined {
 }
 
 /**
+ * Name of the unique index that rejected a row (P2002), e.g.
+ * `User_email_key`. `undefined` for any other error.
+ *
+ * Many tutorials read `meta.target`, but with a driver adapter Prisma 7
+ * doesn't set it. Checked against the real database; see Lesson 19.
+ */
+export function uniqueViolationIndex(error: unknown): string | undefined {
+  return isKnownError(error) && error.code === 'P2002'
+    ? driverCause(error)?.constraint?.index
+    : undefined;
+}
+
+/**
  * True if a Postgres exclusion constraint rejected the row. Prisma has no code
  * of its own for this (P2039 = "some database error"), so we read Postgres's
  * code: 23P01. https://www.postgresql.org/docs/17/errcodes-appendix.html

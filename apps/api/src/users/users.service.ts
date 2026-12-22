@@ -4,6 +4,7 @@ import {
   type Role,
   type User as UserRow,
 } from '../generated/prisma/client.js';
+import { uniqueViolationIndex } from '../fhir/common/prisma-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword } from './password.js';
 
@@ -94,25 +95,4 @@ export class UsersService {
  */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
-}
-
-/**
- * P2002 = a unique index rejected the row. Returns the index name
- * (`User_email_key`, `User_patientId_key`), or undefined for any other error.
- *
- * With Prisma 7's driver adapter the name is NOT in `meta.target` (what most
- * tutorials read): it's in `meta.driverAdapterError.cause.constraint.index`.
- * Checked against the real database; see Lesson 19.
- */
-export function uniqueViolationIndex(error: unknown): string | undefined {
-  if (
-    !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-    error.code !== 'P2002'
-  ) {
-    return undefined;
-  }
-  const meta = error.meta as
-    | { driverAdapterError?: { cause?: { constraint?: { index?: string } } } }
-    | undefined;
-  return meta?.driverAdapterError?.cause?.constraint?.index;
 }
