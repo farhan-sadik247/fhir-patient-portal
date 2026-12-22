@@ -1,8 +1,8 @@
 # Handoff: where we stopped
 
 **Last session:** 2026-12-22
-**Current phase:** Phase 3 (Appointments and Encounters). Phase 2 is done.
-**Next step:** Lesson 39, appointments and visits in the seed (see section 4)
+**Current phase:** Phase 4 (Prescriptions, Results and Reminders). Phase 3 is done.
+**Next step:** Lesson 40, MedicationRequest (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -76,7 +76,8 @@ End of day: `docker compose down` (keeps your data).
 | `PUT /fhir/Encounter/:id`; `finished` → appointment `fulfilled` in one transaction (`AppointmentService.fulfil()`, exported). 14 unit + 5 e2e tests | ✅ committed | [35 Finish a visit](docs/lessons/35-finish-encounter-transaction.md) |
 | `GET /fhir/Encounter` search (`_id`, `patient`, `practitioner`, `date`, `status`), newest first, no start at the top. 6 unit + 4 e2e tests. **Encounter module done** | ✅ committed | [36 Encounter search](docs/lessons/36-encounter-search.md) |
 | Practitioners read and search only their own patients (`patientsVisibleTo()` in `patient-where.ts`). 4 unit + 6 e2e tests | ✅ committed | [37 Own patients](docs/lessons/37-practitioners-own-patients.md) |
-| Patients can only book an exact slot (`isSlot()` in `slots.ts`), admins any future time. 9 unit + 1 e2e tests | ⏳ not committed yet | [38 Slots only](docs/lessons/38-patients-book-slots-only.md) |
+| Patients can only book an exact slot (`isSlot()` in `slots.ts`), admins any future time. 9 unit + 1 e2e tests | ✅ committed | [38 Slots only](docs/lessons/38-patients-book-slots-only.md) |
+| `npm run seed` also creates 9 appointments and 4 visits (one a walk-in), dates relative to today; skipped if the seeded doctors have any. 13 unit tests. **Phase 3 done** | ⏳ not committed yet | [39 Seed visits](docs/lessons/39-seed-appointments-and-visits.md) |
 
 ## 3. What's NOT done yet
 
@@ -84,7 +85,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lesson 38 is not committed yet** (37 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 437/437, e2e 144/144, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
+**Lesson 39 is not committed yet** (38 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 450/450, e2e 144/144, build. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
 
 ### Access to patients
 
@@ -114,19 +115,17 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 ---
 
-## 4. Next step in detail: Lesson 39, appointments and visits in the seed
+## 4. Next step in detail: Lesson 40, MedicationRequest (prescriptions)
 
-The seeded doctors see **no patients** until someone books (Lesson 37), so a demo looks empty. Farhan wants **two points at a time**.
+Phase 3 is done; Phase 4 starts. Farhan wants **two points at a time**.
 
-- Add fake appointments (past and coming) and a few finished encounters to `prisma/seed.ts`.
-- Dates relative to today, on real slots (`slotsOfDay`). Safe to run twice: skip this part if the seeded doctors already have any appointments or visits.
-
-Then decide the open questions below; after that Phase 3 is done and Phase 4 (prescriptions) starts.
+- Same order as Encounter: table, schema and mapper, create and read, then search. Shape: section 5 of `docs/FHIR_GUIDE.md`.
+- New: `dosageInstruction.timing` ("1 tablet, 3 times a day for 7 days"), which the reminders will use later.
+- A practitioner prescribes only for their own patients: reuse `patientsVisibleTo()`.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - A patient can book two doctors at the same time.
 - A practitioner with `active: false` can still be booked.
-- Appointments are not in the seed yet.
 
 ## 5. Decisions made so far (and why)
 

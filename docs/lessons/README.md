@@ -45,6 +45,7 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 36 | [Searching encounters](36-encounter-search.md) | Encounter module (part 5) | Sorting with empty values, NULL in comparisons, copy vs share |
 | 37 | [Practitioners see only their own patients](37-practitioners-own-patients.md) | Limit practitioners to their own patients | Relation filters (`some`), least privilege |
 | 38 | [Patients book slots only](38-patients-book-slots-only.md) | Limit patient bookings to slots | Single source of truth, enforcing on the server, `Intl.DateTimeFormat` |
+| 39 | [Appointments and visits in the seed](39-seed-appointments-and-visits.md) | Add appointments to the seed script | Relative dates, passing in the clock, all-or-nothing seeding |
 
 ## How to revise
 

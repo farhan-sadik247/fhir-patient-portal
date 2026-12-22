@@ -63,7 +63,7 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 - [x] Search by `patient`, `practitioner`, `date` (with `ge`/`le`), `status`
 - [x] Practitioners read and search only their own patients (a non-cancelled appointment, or any visit)
 - [x] Tests for overlap and access rules
-- [ ] Add appointments to the seed script
+- [x] Add appointments (and visits) to the seed script
 
 ## Phase 4: Prescriptions, Results and Reminders (week 5–6)
 **Learn:** `@nestjs/schedule` cron, BullMQ producers and processors, event emitter
@@ -104,4 +104,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 3** (Appointments and Encounters): next step: add appointments to the seed script (Appointment, Encounter and all access rules are done). Phase 2 is done.
+**Phase 4** (Prescriptions, Results and Reminders): next step: MedicationRequest module. Phase 3 is done.
