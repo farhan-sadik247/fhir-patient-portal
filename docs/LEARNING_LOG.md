@@ -89,6 +89,7 @@ Use this to revise before interviews.
 | 2026-12-22 | Optional one-to-one relation (`?` + `@unique`; NULLs never collide) | | `apps/api/prisma/schema.prisma` | Optional property |
 | 2026-12-22 | Cross-field validation (`.refine()` on the object with `path`); Prisma `null` (clear) vs `undefined` (leave) | | `apps/api/src/fhir/encounter/` | Validator on a `FormGroup` |
 | 2026-12-22 | Foreign key (row exists) vs service check (rows agree) | | `apps/api/src/fhir/encounter/encounter.service.ts` | (none) |
+| 2026-12-22 | Transaction across two resources, rollback on throw; shared module (`exports` + `imports`) | | `apps/api/src/fhir/encounter/encounter.service.ts`, `encounter.module.ts` | `NgModule` `exports` |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

@@ -61,7 +61,7 @@ Extra (non-FHIR helper):
 | GET | `/fhir/Encounter?patient=&date=&status=` | P (own), D, A |
 | PUT | `/fhir/Encounter/:id` | D (own), A |
 
-> `POST` and `GET /:id` are built; search and `PUT` are not yet. Without `appointment` it is a walk-in, allowed for any patient. A linked appointment must be of the same patient and practitioner (**400**) and may have only one encounter (**409**). Someone else's encounter gives **404**.
+> Search is not built yet. `finished` (in `POST` or `PUT`) sets the appointment to `fulfilled` in the same transaction; **409** if that appointment is `cancelled` or `noshow`. A finished encounter can't be reopened or lose its appointment (**400**). Without `appointment` it is a walk-in, allowed for any patient. A linked appointment must be of the same patient and practitioner (**400**) and may have only one encounter (**409**). Someone else's encounter gives **404**.
 
 ### MedicationRequest
 | Method | Path | Who |

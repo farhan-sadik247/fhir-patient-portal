@@ -58,7 +58,7 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
   - [x] Prisma model + migration (appointment optional, at most one encounter each)
   - [x] Schema + mapper
   - [x] Create and read, with access rules
-  - [ ] Update; `finished` sets the appointment to `fulfilled`
+  - [x] Update; `finished` sets the appointment to `fulfilled`
   - [ ] Search
 - [ ] Search by `patient`, `practitioner`, `date` (with `ge`/`le`), `status` (Appointment done, Encounter to do)
 - [ ] Practitioners read and search only patients they have appointments with
@@ -104,4 +104,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 3** (Appointments and Encounters): next step: Encounter update and `fulfilled` (booking, reading, cancelling and slots work). Phase 2 is done.
+**Phase 3** (Appointments and Encounters): next step: Encounter search (booking, reading, cancelling and slots work). Phase 2 is done.

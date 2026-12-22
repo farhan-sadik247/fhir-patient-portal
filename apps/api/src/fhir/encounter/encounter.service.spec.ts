@@ -8,6 +8,7 @@ import type { Encounter as FhirEncounter } from '@medplum/fhirtypes';
 import type { AuthUser } from '../../auth/auth-user.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
+import type { AppointmentService } from '../appointment/appointment.service.js';
 import { toEncounterData } from './encounter.mapper.js';
 import { EncounterService } from './encounter.service.js';
 
@@ -41,6 +42,11 @@ const linked: FhirEncounter = {
   ...walkIn,
   appointment: [{ reference: `Appointment/${APPOINTMENT_ID}` }],
 };
+const finished: FhirEncounter = {
+  ...linked,
+  status: 'finished',
+  period: { start: '2026-12-20T04:00:00Z', end: '2026-12-20T04:18:00Z' },
+};
 const row = {
   ...toEncounterData(linked),
   id: ID,
@@ -49,7 +55,7 @@ const row = {
 };
 
 /** An error shaped like the ones Prisma 7 + adapter-pg really throws. */
-function dbError(code: string, index: string) {
+function dbError(code: string, index?: string) {
   return new Prisma.PrismaClientKnownRequestError('database says no', {
     code,
     clientVersion: 'test',
@@ -59,14 +65,24 @@ function dbError(code: string, index: string) {
 
 describe('EncounterService', () => {
   const prisma = {
-    encounter: { create: vi.fn(), findFirst: vi.fn() },
+    encounter: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
     appointment: { findFirst: vi.fn() },
+    $transaction: vi.fn(),
   };
-  const service = new EncounterService(prisma as unknown as PrismaService);
+  const appointments = { fulfil: vi.fn() };
+  const service = new EncounterService(
+    prisma as unknown as PrismaService,
+    appointments as unknown as AppointmentService,
+  );
 
   beforeEach(() => {
     vi.resetAllMocks();
+    // Runs the callback with the same fake as `tx`.
+    prisma.$transaction.mockImplementation(
+      (work: (tx: unknown) => Promise<unknown>) => work(prisma),
+    );
     prisma.encounter.create.mockResolvedValue(row);
+    prisma.encounter.update.mockResolvedValue(row);
     prisma.appointment.findFirst.mockResolvedValue({ id: APPOINTMENT_ID });
   });
 
@@ -137,6 +153,75 @@ describe('EncounterService', () => {
     const error = new Error('connection lost');
     prisma.encounter.create.mockRejectedValue(error);
     await expect(service.create(walkIn, ADMIN)).rejects.toBe(error);
+  });
+
+  it.each<[string, FhirEncounter, boolean]>([
+    ['finished with an appointment', finished, true],
+    ['finished walk-in', { ...finished, appointment: undefined }, false],
+    ['still in progress', linked, false],
+  ])('%s: fulfils the appointment? (create, update)', async (_l, body, yes) => {
+    prisma.encounter.findFirst.mockResolvedValue(row);
+    await service.create(body, DOCTOR);
+    await service.update(ID, body, DOCTOR);
+    expect(appointments.fulfil.mock.calls).toEqual(
+      yes ? Array(2).fill([APPOINTMENT_ID, prisma]) : [],
+    );
+  });
+
+  describe('update', () => {
+    beforeEach(() => {
+      prisma.encounter.findFirst.mockResolvedValue(row);
+    });
+
+    it('saves only if the version is still the one read', async () => {
+      await service.update(ID, finished, DOCTOR);
+      expect(prisma.encounter.findFirst).toHaveBeenCalledWith({
+        where: { AND: [{ practitionerId: DOCTOR_ID }, { id: ID }] },
+      });
+      expect(prisma.encounter.update).toHaveBeenCalledWith({
+        where: { id: ID, versionId: 1 },
+        data: { ...toEncounterData(finished), versionId: { increment: 1 } },
+      });
+    });
+
+    it('404 when the user cannot see it', async () => {
+      prisma.encounter.findFirst.mockResolvedValue(null);
+      await expect(service.update(ID, linked, DOCTOR)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('403 when a practitioner hands it to someone else', async () => {
+      const theirs = {
+        ...linked,
+        participant: [{ individual: { reference: `Practitioner/${ID}` } }],
+      };
+      await expect(service.update(ID, theirs, DOCTOR)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(prisma.encounter.update).not.toHaveBeenCalled();
+    });
+
+    it.each<[string, FhirEncounter]>([
+      ['reopening it', linked],
+      ['dropping its appointment', { ...finished, appointment: undefined }],
+    ])('once finished: 400 for %s, also for an admin', async (_l, body) => {
+      prisma.encounter.findFirst.mockResolvedValue({
+        ...row,
+        status: 'finished',
+      });
+      await expect(service.update(ID, body, ADMIN)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.encounter.update).not.toHaveBeenCalled();
+    });
+
+    it('409 when someone else changed it first', async () => {
+      prisma.encounter.update.mockRejectedValue(dbError('P2025'));
+      await expect(service.update(ID, finished, DOCTOR)).rejects.toThrow(
+        ConflictException,
+      );
+    });
   });
 
   it('findById looks only among the encounters the user may see', async () => {

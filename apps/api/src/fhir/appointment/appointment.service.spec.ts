@@ -63,6 +63,8 @@ describe('AppointmentService', () => {
       count: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
+      updateMany: vi.fn(),
     },
     $transaction: vi.fn(),
   };
@@ -246,6 +248,49 @@ describe('AppointmentService', () => {
       await expect(service.update(ID, moved, ADMIN)).rejects.toThrow(
         ConflictException,
       );
+    });
+  });
+
+  describe('fulfil', () => {
+    const fulfil = () =>
+      service.fulfil(ID, prisma as unknown as Prisma.TransactionClient);
+
+    it('changes the column and the JSON, only for the version it read', async () => {
+      prisma.appointment.findUniqueOrThrow.mockResolvedValue(row);
+      prisma.appointment.updateMany.mockResolvedValue({ count: 1 });
+      await fulfil();
+      expect(prisma.appointment.updateMany).toHaveBeenCalledWith({
+        where: { id: ID, versionId: 1 },
+        data: {
+          status: 'fulfilled',
+          resource: { ...body, status: 'fulfilled' },
+          versionId: { increment: 1 },
+        },
+      });
+    });
+
+    it('does nothing when it is already fulfilled', async () => {
+      prisma.appointment.findUniqueOrThrow.mockResolvedValue({
+        ...row,
+        status: 'fulfilled',
+      });
+      await fulfil();
+      expect(prisma.appointment.updateMany).not.toHaveBeenCalled();
+    });
+
+    it.each(['cancelled', 'noshow'])('409 when it is %s', async (status) => {
+      prisma.appointment.findUniqueOrThrow.mockResolvedValue({
+        ...row,
+        status,
+      });
+      await expect(fulfil()).rejects.toThrow(ConflictException);
+      expect(prisma.appointment.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('409 when someone else changed it at the same moment', async () => {
+      prisma.appointment.findUniqueOrThrow.mockResolvedValue(row);
+      prisma.appointment.updateMany.mockResolvedValue({ count: 0 });
+      await expect(fulfil()).rejects.toThrow(ConflictException);
     });
   });
 

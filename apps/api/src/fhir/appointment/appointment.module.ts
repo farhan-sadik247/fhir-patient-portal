@@ -6,5 +6,7 @@ import { AppointmentService } from './appointment.service.js';
 @Module({
   controllers: [AppointmentController],
   providers: [AppointmentService],
+  // EncounterService marks an appointment fulfilled when the visit is finished.
+  exports: [AppointmentService],
 })
 export class AppointmentModule {}

@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Res,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -34,13 +36,14 @@ import {
   conflictExample,
   encounterCreateExample,
   encounterExample,
+  encounterFinishExample,
   notFoundExample,
 } from './encounter.examples.js';
 import { encounterSchema } from './encounter.schema.js';
 import { EncounterService } from './encounter.service.js';
 
 /**
- * FHIR REST endpoints for Encounter: create, read.
+ * FHIR REST endpoints for Encounter: create, read, update.
  * https://hl7.org/fhir/R4/encounter.html
  *
  * @Roles says which roles may call a route; which encounters they may see or
@@ -78,7 +81,8 @@ export class EncounterController {
     summary: 'Record a visit',
     description:
       'Practitioners record their own visits, admins any. Leave out ' +
-      '`appointment` for a walk-in.',
+      '`appointment` for a walk-in. A `finished` visit sets its ' +
+      'appointment to `fulfilled`.',
   })
   @ApiBody({
     schema: { type: 'object' },
@@ -97,7 +101,8 @@ export class EncounterController {
   })
   @ApiResponse({
     status: 409,
-    description: 'The appointment already has an encounter',
+    description:
+      'The appointment already has an encounter, or is cancelled / noshow',
     content: fhirJson(conflictExample),
   })
   @Roles('practitioner', 'admin')
@@ -131,5 +136,52 @@ export class EncounterController {
     @CurrentUser() user: AuthUser,
   ): Promise<FhirEncounter> {
     return this.encounterService.findById(id, user);
+  }
+
+  /** PUT /fhir/Encounter/:id → 200, 400, 403, 404 or 409. */
+  @ApiOperation({
+    summary: 'Update or finish a visit',
+    description:
+      'Send the whole resource, as you read it, with your changes. ' +
+      '`finished` needs `period.end` and sets the appointment to ' +
+      '`fulfilled`. A finished visit cannot be reopened.',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiBody({
+    schema: { type: 'object' },
+    examples: { finish: { value: encounterFinishExample } },
+  })
+  @ApiResponse({ status: 200, content: fhirJson(encounterExample) })
+  @ApiResponse({
+    status: 403,
+    description: 'Your role may not do this, or it is not your visit',
+    content: fhirJson(forbiddenExample),
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'No encounter with this id, or it is not yours',
+    content: fhirJson(notFoundExample),
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      'The appointment is taken, cancelled or noshow, or someone else ' +
+      'changed the encounter first',
+    content: fhirJson(conflictExample),
+  })
+  @Roles('practitioner', 'admin')
+  @Put(':id')
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: encounterSchema }) body: FhirEncounter,
+    @CurrentUser() user: AuthUser,
+  ): Promise<FhirEncounter> {
+    // Same FHIR rule as for Patient: the body id must match the URL.
+    if (body.id !== id) {
+      throw new BadRequestException(
+        `Resource id "${body.id ?? ''}" must match the URL id "${id}"`,
+      );
+    }
+    return this.encounterService.update(id, body, user);
   }
 }

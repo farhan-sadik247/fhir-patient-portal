@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-22
 **Current phase:** Phase 3 (Appointments and Encounters). Phase 2 is done.
-**Next step:** Lesson 35, Encounter update and `fulfilled` (see section 4)
+**Next step:** Lesson 36, Encounter search (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -72,7 +72,8 @@ End of day: `docker compose down` (keeps your data).
 | `PUT /fhir/Appointment/:id`: patient cancels before the start, practitioner changes status only, admin anything; `versionId` check → 409. 12 unit + 3 e2e tests | ✅ committed | [31 Cancel](docs/lessons/31-cancel-and-update-appointment.md) |
 | `Encounter` model + migration `20261222084511_add_encounter`: links to Patient and Practitioner, optional `@unique` `appointmentId`; no module yet | ✅ committed | [32 Encounter table](docs/lessons/32-encounter-table.md) |
 | Encounter schema + mapper (`src/fhir/encounter/`), `hasExactlyOne`/`isReferenceTo` shared in `datatypes.schema.ts`; no routes yet | ✅ committed | [33 Schema and mapper](docs/lessons/33-encounter-schema-and-mapper.md) |
-| `POST /fhir/Encounter` and `GET /:id`; appointment must match both people; `visibleTo` and `uniqueViolationIndex` moved to `fhir/common`. 13 unit + 6 e2e tests | ⏳ not committed yet | [34 Create and read](docs/lessons/34-encounter-create-and-read.md) |
+| `POST /fhir/Encounter` and `GET /:id`; appointment must match both people; `visibleTo` and `uniqueViolationIndex` moved to `fhir/common`. 13 unit + 6 e2e tests | ✅ committed | [34 Create and read](docs/lessons/34-encounter-create-and-read.md) |
+| `PUT /fhir/Encounter/:id`; `finished` → appointment `fulfilled` in one transaction (`AppointmentService.fulfil()`, exported). 14 unit + 5 e2e tests | ⏳ not committed yet | [35 Finish a visit](docs/lessons/35-finish-encounter-transaction.md) |
 
 ## 3. What's NOT done yet
 
@@ -80,7 +81,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lesson 34 is not committed yet** (33 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 404/404, e2e 128/128, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
+**Lesson 35 is not committed yet** (34 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 418/418, e2e 133/133, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
 
 ### ⚠️ Known security gap
 
@@ -110,14 +111,14 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ---
 
-## 4. Next step in detail: Lesson 35, Encounter update and `fulfilled`
+## 4. Next step in detail: Lesson 36, Encounter search
 
-Create and read work (Lesson 34). Farhan wants **two points at a time**.
+Create, read and update work (Lessons 34–35). Farhan wants **two points at a time**.
 
-- `PUT /fhir/Encounter/:id`: the practitioner's own, or an admin; version check like Appointment (Lesson 31).
-- `finished` sets the linked appointment to `fulfilled` in one transaction: column **and** JSON, and `versionId` + 1. Also when `POST` creates one that is already `finished` (**gap today**: the appointment stays `booked`).
-- Decide: what if the appointment is `cancelled` or `noshow`?
-- Then Lesson 36: search.
+- `GET /fhir/Encounter` with `_id`, `patient`, `practitioner`, `date`, `status`, always limited by `visibleTo(user)`. Same pattern as `appointment-search.ts` and `appointment-where.ts`.
+- `date` uses `periodStart`, which can be empty: decide where those go in the order.
+
+Then: limit practitioners to their own patients (closes the security gap in section 3), and add appointments to the seed.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - `POST` accepts any length and any time of day. A patient could book a doctor for a whole day. Should patients be limited to the slots from the slots endpoint?
@@ -129,6 +130,7 @@ Create and read work (Lesson 34). Farhan wants **two points at a time**.
 
 | Decision | Where recorded |
 |---|---|
+| Finishing a visit whose appointment is `cancelled`/`noshow` is a **409**, not a silent change; a finished encounter can't be reopened or lose its appointment (400) | [Lesson 35](docs/lessons/35-finish-encounter-transaction.md) |
 | A practitioner may record a **walk-in for any patient**. Revisit when practitioners are limited to their own patients: a walk-in would grant access | [Lesson 34](docs/lessons/34-encounter-create-and-read.md) |
 | An Encounter's appointment is **optional** (walk-ins) and **at most one** encounter per appointment (`@unique`) | [Lesson 32](docs/lessons/32-encounter-table.md) |
 | Keep NestJS 12 defaults: **Vitest** (not Jest), **oxlint** (not ESLint), **ESM** | [ADR-009](docs/DECISIONS.md) |

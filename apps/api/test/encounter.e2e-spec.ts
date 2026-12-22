@@ -168,6 +168,85 @@ describe('Encounters (e2e)', () => {
     }).expect(400);
   });
 
+  describe('finishing a visit', () => {
+    const finish = (body: object) => ({
+      ...body,
+      status: 'finished',
+      period: { start: '2035-03-05T04:05:00Z', end: '2035-03-05T04:23:00Z' },
+    });
+    const put = (api: Api, id: string, body: object) =>
+      api
+        .put(`/fhir/Encounter/${id}`)
+        .set('Content-Type', 'application/fhir+json')
+        .send(JSON.stringify(body));
+
+    it('PUT finished: the appointment becomes fulfilled; no reopening', async () => {
+      const apptId = await appointment(rahim, nusrat);
+      const started = await record(asNusrat, visit(rahim, nusrat, apptId));
+      const id = started.body.id as string;
+
+      const res = await put(asNusrat, id, finish(started.body)).expect(200);
+      expect(res.body).toMatchObject({
+        status: 'finished',
+        meta: { versionId: '2' },
+      });
+      // Read through the API: shows the JSON. The search uses the column.
+      const appt = await asRahim.get(`/fhir/Appointment/${apptId}`);
+      expect(appt.body).toMatchObject({
+        status: 'fulfilled',
+        meta: { versionId: '2' },
+      });
+      const found = await asRahim.get('/fhir/Appointment?status=fulfilled');
+      expect(found.body.total).toBe(1);
+
+      await put(asNusrat, id, started.body as object).expect(400);
+    });
+
+    it('POST already finished: fulfilled too', async () => {
+      const apptId = await appointment(rahim, nusrat);
+      await record(asNusrat, finish(visit(rahim, nusrat, apptId))).expect(201);
+      const appt = await asRahim.get(`/fhir/Appointment/${apptId}`);
+      expect(appt.body.status).toBe('fulfilled');
+    });
+
+    it.each(['cancelled', 'noshow'])(
+      '409 when the appointment is %s, and nothing is saved',
+      async (status) => {
+        const apptId = await appointment(rahim, nusrat);
+        const started = await record(asNusrat, visit(rahim, nusrat, apptId));
+        const path = `/fhir/Encounter/${started.body.id}`;
+        await prisma.appointment.update({
+          where: { id: apptId },
+          data: { status },
+        });
+
+        await put(
+          asNusrat,
+          started.body.id as string,
+          finish(started.body),
+        ).expect(409);
+        // The encounter was written first, then rolled back.
+        expect((await asNusrat.get(path)).body).toEqual(started.body);
+
+        await prisma.encounter.deleteMany({ where: { appointmentId: apptId } });
+        await record(asNusrat, finish(visit(rahim, nusrat, apptId))).expect(
+          409,
+        );
+        expect(
+          await prisma.encounter.count({ where: { appointmentId: apptId } }),
+        ).toBe(0);
+      },
+    );
+
+    it('404 for another doctor, 403 for the patient, 400 for a wrong id', async () => {
+      const { body } = await record(asNusrat, visit(rahim, nusrat));
+      const id = body.id as string;
+      await put(asTanvir, id, finish(body)).expect(404);
+      await put(asRahim, id, finish(body)).expect(403);
+      await put(asNusrat, id, { ...body, id: UNKNOWN_ID }).expect(400);
+    });
+  });
+
   it("403 for a patient, and for another doctor's visit", async () => {
     await record(asRahim, visit(rahim, nusrat)).expect(403);
     await record(asTanvir, visit(rahim, nusrat)).expect(403);

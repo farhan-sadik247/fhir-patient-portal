@@ -128,6 +128,39 @@ export class AppointmentService {
     return toFhirAppointment(row);
   }
 
+  /**
+   * The visit took place: status → `fulfilled`. Called by EncounterService,
+   * inside its transaction (`db`), so both are saved or neither is.
+   * No access check here: the caller has already done it.
+   * 409 cancelled / noshow, or someone else changed it at the same moment.
+   */
+  async fulfil(id: string, db: Prisma.TransactionClient): Promise<void> {
+    const row = await db.appointment.findUniqueOrThrow({ where: { id } });
+    if (row.status === 'fulfilled') {
+      return;
+    }
+    if (row.status === 'cancelled' || row.status === 'noshow') {
+      throw new ConflictException(
+        `Appointment/${id} is "${row.status}", so its visit cannot be finished`,
+      );
+    }
+    // The column and the JSON must change together. updateMany, because it
+    // returns a count instead of throwing when the version has moved on.
+    const { count } = await db.appointment.updateMany({
+      where: { id, versionId: row.versionId },
+      data: {
+        status: 'fulfilled',
+        resource: { ...(row.resource as object), status: 'fulfilled' },
+        versionId: { increment: 1 },
+      },
+    });
+    if (count === 0) {
+      throw new ConflictException(
+        'The appointment was changed by someone else. Try again.',
+      );
+    }
+  }
+
   /** FHIR search: one page of the matches this user may see, plus the total. */
   async search(
     search: AppointmentSearch,

@@ -33,6 +33,13 @@ export const encounterExample: FhirEncounter = {
   meta: { versionId: '1', lastUpdated: '2027-01-20T04:05:10.000Z' },
 };
 
+/** What a doctor sends to finish: what they read, now with an end time. */
+export const encounterFinishExample: FhirEncounter = {
+  ...encounterExample,
+  status: 'finished',
+  period: { start: '2027-01-20T04:05:00Z', end: '2027-01-20T04:23:00Z' },
+};
+
 export const badRequestExample = outcomeExample(
   'invalid',
   'period.start: is required when in-progress or finished',
