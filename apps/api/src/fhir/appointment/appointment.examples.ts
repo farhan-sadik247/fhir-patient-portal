@@ -33,6 +33,12 @@ export const appointmentExample: FhirAppointment = {
   meta: { versionId: '1', lastUpdated: '2026-12-19T09:30:00.000Z' },
 };
 
+/** What a patient sends to cancel: what they read, with a new status. */
+export const appointmentCancelExample: FhirAppointment = {
+  ...appointmentExample,
+  status: 'cancelled',
+};
+
 export const appointmentBundleExample: Bundle<FhirAppointment> = {
   resourceType: 'Bundle',
   type: 'searchset',

@@ -37,6 +37,7 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 28 | [Booking without double booking](28-booking-without-double-booking.md) | Appointment module (part 3: create) | Exclusion constraint, range types, hand-written migrations, translating database errors to 400/409 |
 | 29 | [Reading appointments, with access rules](29-appointment-read-and-access.md) | Appointment module (part 4: read, search) | Row-level access in the `where`, 404 vs 403, `undefined` in Prisma filters, reference search parameters |
 | 30 | [The slots endpoint](30-slots-endpoint.md) | Slots helper endpoint | Pure functions, overlap formula, `@Query({ schema })`, importing another module |
+| 31 | [Cancelling an appointment](31-cancel-and-update-appointment.md) | Patient cancel flow | State transition rules, optimistic locking, `@Put`, deep equality |
 
 ## How to revise
 

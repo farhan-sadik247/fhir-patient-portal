@@ -1,8 +1,8 @@
 # Handoff: where we stopped
 
-**Last session:** 2026-12-19
+**Last session:** 2026-12-22
 **Current phase:** Phase 3 (Appointments and Encounters). Phase 2 is done.
-**Next step:** Lesson 31, Patient cancel flow (see section 4)
+**Next step:** Lesson 32, Encounter module (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -65,10 +65,11 @@ End of day: `docker compose down` (keeps your data).
 | `POST /api/admin/practitioners` (admin only): Practitioner + User in one transaction, admin-set first password; `AdminModule`; 5 unit + 6 e2e tests | ✅ committed | [24 Admin endpoint](docs/lessons/24-admin-practitioner-accounts.md) |
 | `npm run seed` (`prisma/seed.ts`, run by `tsx`): 1 admin, 3 doctors, 10 patients, skipped if the email exists; local database only; `SEED_PASSWORD` env; 19 unit tests. **Phase 2 done** | ✅ committed | [25 Seed script](docs/lessons/25-seed-script.md) |
 | `Appointment` model + migration `20261219132839_add_appointment`: required links to Patient and Practitioner (`Restrict`), indexes `[practitionerId, start]` and `[patientId, start]`; no module yet. Also fixed a flaky e2e test (total patient count) | ✅ committed | [26 Appointment table](docs/lessons/26-appointment-model.md) |
-| Appointment schema + mapper: `fhirInstant`, end after start, exactly one patient and one practitioner | ⏳ not committed yet | [27 Schema and mapper](docs/lessons/27-appointment-schema-and-mapper.md) |
-| `POST /fhir/Appointment` (patient for self, admin for anyone); exclusion constraint in migration `20261219133529_prevent_double_booking` → 409; unknown person → 400 | ⏳ not committed yet | [28 Booking](docs/lessons/28-booking-without-double-booking.md) |
-| `GET /fhir/Appointment/:id` and search (`_id`, `patient`, `practitioner`, `date`, `status`), limited by `visibleTo(user)` | ⏳ not committed yet | [29 Read and access](docs/lessons/29-appointment-read-and-access.md) |
-| `GET /api/practitioners/:id/slots?date=` (`src/slots/`). Lessons 27–30 add 69 unit + 17 e2e tests | ⏳ not committed yet | [30 Slots](docs/lessons/30-slots-endpoint.md) |
+| Appointment schema + mapper: `fhirInstant`, end after start, exactly one patient and one practitioner | ✅ committed | [27 Schema and mapper](docs/lessons/27-appointment-schema-and-mapper.md) |
+| `POST /fhir/Appointment` (patient for self, admin for anyone); exclusion constraint in migration `20261219133529_prevent_double_booking` → 409; unknown person → 400 | ✅ committed | [28 Booking](docs/lessons/28-booking-without-double-booking.md) |
+| `GET /fhir/Appointment/:id` and search (`_id`, `patient`, `practitioner`, `date`, `status`), limited by `visibleTo(user)` | ✅ committed | [29 Read and access](docs/lessons/29-appointment-read-and-access.md) |
+| `GET /api/practitioners/:id/slots?date=` (`src/slots/`). Lessons 27–30 add 69 unit + 17 e2e tests | ✅ committed | [30 Slots](docs/lessons/30-slots-endpoint.md) |
+| `PUT /fhir/Appointment/:id`: patient cancels before the start, practitioner changes status only, admin anything; `versionId` check → 409. 12 unit + 3 e2e tests | ⏳ not committed yet | [31 Cancel](docs/lessons/31-cancel-and-update-appointment.md) |
 
 ## 3. What's NOT done yet
 
@@ -76,7 +77,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lessons 27–30 are not committed yet.** All checks passed after Lesson 30: `tsc`, lint, `format:check`, unit 352/352, e2e 119/119, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
+**Lesson 31 is not committed yet** (27–30 are). All checks passed after it: `tsc`, lint, `format:check`, unit 364/364, e2e 122/122, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
 
 ### ⚠️ Known security gap
 
@@ -106,16 +107,15 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ---
 
-## 4. Next step in detail: Lesson 31, Patient cancel flow
+## 4. Next step in detail: Lesson 32, Encounter module
 
-Booking, reading and slots work (Lessons 26–30). Nothing can **change** an appointment yet: there is no `PUT`.
+An Encounter is the visit that actually happened. Booking, reading, cancelling and slots work (Lessons 26–31).
 
-- `PUT /fhir/Appointment/:id`: a patient may only change their own from `booked` to `cancelled`. Practitioners may change the status of their own, admins anything.
-- Use `visibleTo(user)` in the update too.
-- `versionId` goes up by 1, and the `status` column and the JSON must change together (the mapper does both).
-- Decide: may a patient cancel an appointment that has already started?
+- Prisma model + migration, schema and mapper, then create and read, one step at a time.
+- Created by the practitioner of the appointment (or an admin).
+- Finishing an encounter sets the appointment to `fulfilled`, in one transaction. Add 1 to the appointment's `versionId` there too, so a cancel at the same moment gets a 409.
 
-Then: Encounter module, and limiting practitioners to their own patients (closes the security gap in section 3).
+Then: limit practitioners to their own patients (closes the security gap in section 3).
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - `POST` accepts any length and any time of day. A patient could book a doctor for a whole day. Should patients be limited to the slots from the slots endpoint?

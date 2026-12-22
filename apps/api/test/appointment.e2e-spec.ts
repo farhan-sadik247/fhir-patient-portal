@@ -295,6 +295,65 @@ describe('Appointments and slots (e2e)', () => {
     });
   });
 
+  describe('PUT /fhir/Appointment/:id', () => {
+    const put = (api: Api, id: string, body: object) =>
+      api
+        .put(`/fhir/Appointment/${id}`)
+        .set('Content-Type', 'application/fhir+json')
+        .send(JSON.stringify(body));
+
+    /** Rahim books Nusrat; returns the resource as he reads it. */
+    async function mine() {
+      const res = await book(asRahim, appointment(rahim, nusrat)).expect(201);
+      return res.body as { id: string; status: string };
+    }
+
+    it('a patient cancels: version 2, and the time is free again', async () => {
+      const read = await mine();
+      const res = await put(asRahim, read.id, {
+        ...read,
+        status: 'cancelled',
+      })
+        .expect(200)
+        .expect('Content-Type', FHIR_JSON);
+
+      expect(res.body).toMatchObject({
+        status: 'cancelled',
+        meta: { versionId: '2' },
+      });
+      await booked(asAyesha, appointment(ayesha, nusrat));
+    });
+
+    it('403 for another change, 404 for someone else, 400 for a wrong id', async () => {
+      const read = await mine();
+      const cancel = { ...read, status: 'cancelled' };
+
+      await put(asRahim, read.id, {
+        ...cancel,
+        start: '2035-03-05T05:00:00Z',
+        end: '2035-03-05T05:20:00Z',
+      }).expect(403);
+      await put(asAyesha, read.id, cancel).expect(404);
+      await put(asTanvir, read.id, cancel).expect(404);
+      await put(asRahim, read.id, { ...cancel, id: UNKNOWN_ID }).expect(400);
+    });
+
+    it('400 once it has started, though the doctor may still record it', async () => {
+      const read = await mine();
+      // POST refuses past times, so move the row in the database.
+      await prisma.appointment.update({
+        where: { id: read.id },
+        data: {
+          start: new Date('2020-01-01T04:00:00Z'),
+          end: new Date('2020-01-01T04:20:00Z'),
+        },
+      });
+
+      await put(asRahim, read.id, { ...read, status: 'cancelled' }).expect(400);
+      await put(asNusrat, read.id, { ...read, status: 'noshow' }).expect(200);
+    });
+  });
+
   describe('GET /api/practitioners/:id/slots', () => {
     const slots = (id: string, date = '2035-03-05') =>
       `/api/practitioners/${id}/slots?date=${date}`;

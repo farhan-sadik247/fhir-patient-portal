@@ -62,6 +62,7 @@ describe('AppointmentService', () => {
       findFirst: vi.fn(),
       count: vi.fn(),
       findMany: vi.fn(),
+      update: vi.fn(),
     },
     $transaction: vi.fn(),
   };
@@ -157,6 +158,93 @@ describe('AppointmentService', () => {
       prisma.appointment.findFirst.mockResolvedValue(null);
       await expect(service.findById(ID, PATIENT)).rejects.toThrow(
         NotFoundException,
+      );
+    });
+  });
+
+  describe('update', () => {
+    const cancel: FhirAppointment = { ...body, status: 'cancelled' };
+    const moved: FhirAppointment = {
+      ...cancel,
+      start: '2035-03-06T04:00:00Z',
+      end: '2035-03-06T04:20:00Z',
+    };
+
+    beforeEach(() => {
+      prisma.appointment.findFirst.mockResolvedValue(row);
+      prisma.appointment.update.mockResolvedValue(row);
+    });
+
+    it('saves only if the version is still the one read', async () => {
+      await service.update(ID, cancel, PATIENT);
+
+      expect(prisma.appointment.findFirst).toHaveBeenCalledWith({
+        where: { AND: [{ patientId: PATIENT_ID }, { id: ID }] },
+      });
+      expect(prisma.appointment.update).toHaveBeenCalledWith({
+        where: { id: ID, versionId: 1 },
+        data: { ...toAppointmentData(cancel), versionId: { increment: 1 } },
+      });
+    });
+
+    it('404 when the user cannot see it', async () => {
+      prisma.appointment.findFirst.mockResolvedValue(null);
+      await expect(service.update(ID, cancel, PATIENT)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.appointment.update).not.toHaveBeenCalled();
+    });
+
+    it.each<[string, AuthUser, FhirAppointment]>([
+      ['a patient moving it', PATIENT, moved],
+      [
+        'a patient adding a note',
+        PATIENT,
+        { ...cancel, description: 'changed' },
+      ],
+      [
+        'a patient marking it fulfilled',
+        PATIENT,
+        { ...body, status: 'fulfilled' },
+      ],
+      ['a practitioner moving it', DOCTOR, moved],
+    ])('403 for %s', async (_label, user, change) => {
+      await expect(service.update(ID, change, user)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(prisma.appointment.update).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['already cancelled', { status: 'cancelled' }],
+      ['already started', { start: new Date('2020-01-01T04:00:00Z') }],
+    ])('400 when a patient cancels one %s', async (_label, stored) => {
+      prisma.appointment.findFirst.mockResolvedValue({ ...row, ...stored });
+      await expect(service.update(ID, cancel, PATIENT)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.appointment.update).not.toHaveBeenCalled();
+    });
+
+    it.each<[string, AuthUser, FhirAppointment]>([
+      [
+        'a practitioner changes the status',
+        DOCTOR,
+        { ...body, status: 'noshow' },
+      ],
+      ['an admin moves it', ADMIN, moved],
+    ])('%s', async (_label, user, change) => {
+      await service.update(ID, change, user);
+      expect(prisma.appointment.update).toHaveBeenCalled();
+    });
+
+    it.each([
+      ['someone else changed it first', dbError('P2025', {})],
+      ['the new time is taken', dbError('P2039', { originalCode: '23P01' })],
+    ])('409 when %s', async (_label, error) => {
+      prisma.appointment.update.mockRejectedValue(error);
+      await expect(service.update(ID, moved, ADMIN)).rejects.toThrow(
+        ConflictException,
       );
     });
   });

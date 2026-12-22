@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Res,
 } from '@nestjs/common';
@@ -39,6 +41,7 @@ import {
 import { parseAppointmentSearch } from './appointment-search.js';
 import {
   appointmentBundleExample,
+  appointmentCancelExample,
   appointmentCreateExample,
   appointmentExample,
   badRequestExample,
@@ -52,7 +55,7 @@ import {
 import { AppointmentService } from './appointment.service.js';
 
 /**
- * FHIR REST endpoints for Appointment: create (book), read, search.
+ * FHIR REST endpoints for Appointment: create (book), read, search, update.
  * https://hl7.org/fhir/R4/appointment.html
  *
  * @Roles says which roles may call a route; which appointments they may see
@@ -223,5 +226,51 @@ export class AppointmentController {
     @CurrentUser() user: AuthUser,
   ): Promise<FhirAppointment> {
     return this.appointmentService.findById(id, user);
+  }
+
+  /** PUT /fhir/Appointment/:id → 200, 400, 403, 404 or 409. */
+  @ApiOperation({
+    summary: 'Update or cancel an appointment',
+    description:
+      'Send the whole resource, as you read it, with your change. Patients ' +
+      'may only set a `booked` appointment that has not started to ' +
+      '`cancelled`. Practitioners may change the status. Admins may change ' +
+      'anything.',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiBody({
+    schema: { type: 'object' },
+    examples: { cancel: { value: appointmentCancelExample } },
+  })
+  @ApiResponse({ status: 200, content: fhirJson(appointmentExample) })
+  @ApiResponse({
+    status: 403,
+    description: 'Your role may not make this change',
+    content: fhirJson(forbiddenExample),
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'No appointment with this id, or it is not yours',
+    content: fhirJson(notFoundExample),
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'The practitioner is busy, or someone else changed it first',
+    content: fhirJson(conflictExample),
+  })
+  @Roles('patient', 'practitioner', 'admin')
+  @Put(':id')
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: appointmentSchema }) body: FhirAppointment,
+    @CurrentUser() user: AuthUser,
+  ): Promise<FhirAppointment> {
+    // Same FHIR rule as for Patient: the body id must match the URL.
+    if (body.id !== id) {
+      throw new BadRequestException(
+        `Resource id "${body.id ?? ''}" must match the URL id "${id}"`,
+      );
+    }
+    return this.appointmentService.update(id, body, user);
   }
 }
