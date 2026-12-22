@@ -10,7 +10,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { isRecordNotFound } from '../common/prisma-errors.js';
 import { toFhirPatient, toPatientData } from './patient.mapper.js';
 import type { PatientSearch } from './patient-search.js';
-import { buildPatientWhere } from './patient-where.js';
+import { buildPatientWhere, patientsVisibleTo } from './patient-where.js';
 
 /** One page of search results plus the number of matches on all pages. */
 export interface PatientSearchResult {
@@ -60,10 +60,15 @@ export class PatientService {
     return toFhirPatient(row);
   }
 
-  /** FHIR read: the current version, or 404. Patients: only their own (403). */
+  /**
+   * FHIR read: the current version, or 404. Patients: only their own (403).
+   * Practitioners: someone else's patient gives the same 404 as an unknown id.
+   */
   async findById(id: string, user: AuthUser): Promise<FhirPatient> {
     assertMayAccess(id, user);
-    const row = await this.prisma.patient.findUnique({ where: { id } });
+    const row = await this.prisma.patient.findFirst({
+      where: { AND: [patientsVisibleTo(user), { id }] },
+    });
     if (!row) {
       throw notFound(id);
     }
@@ -71,15 +76,19 @@ export class PatientService {
   }
 
   /**
-   * FHIR search: one page of matches plus the total.
+   * FHIR search: one page of the matches this user may see, plus the total.
    *
    * `count` and `findMany` run in one transaction (one connection, one
    * BEGIN/COMMIT), so a patient created between the two queries can't make
    * `total` disagree with the page as easily. The parsing and the `where`
    * are built elsewhere (Lessons 15 and 16); this method just runs them.
    */
-  async search(search: PatientSearch): Promise<PatientSearchResult> {
-    const where = buildPatientWhere(search);
+  async search(
+    search: PatientSearch,
+    user: AuthUser,
+  ): Promise<PatientSearchResult> {
+    // ANDed, so no search parameter can widen what the user may see.
+    const where = { AND: [patientsVisibleTo(user), buildPatientWhere(search)] };
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.patient.count({ where }),
       this.prisma.patient.findMany({
@@ -135,8 +144,8 @@ export class PatientService {
  * Runs BEFORE the query, so the answer is 403 whether or not the id exists,
  * and the response doesn't reveal which ids are real.
  *
- * Practitioners pass for now. "Only patients they have appointments with"
- * needs the Appointment table (Phase 3).
+ * Practitioners pass here: whose patient it is takes a query, so that rule is
+ * in `patientsVisibleTo`. (They can't update: @Roles on the PUT route.)
  */
 function assertMayAccess(id: string, user: AuthUser): void {
   if (user.role === 'patient' && user.patientId !== id) {

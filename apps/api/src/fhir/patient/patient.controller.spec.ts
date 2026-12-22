@@ -74,14 +74,14 @@ describe('PatientController', () => {
     it('parses the query and wraps the page in a searchset Bundle', async () => {
       service.search.mockResolvedValue({ total: 3, patients: [saved] });
 
-      const bundle = await controller.search({
-        family: 'kh',
-        foo: 'ignored',
-        _count: '1',
-      });
+      const bundle = await controller.search(
+        { family: 'kh', foo: 'ignored', _count: '1' },
+        USER,
+      );
 
       expect(service.search).toHaveBeenCalledWith(
         expect.objectContaining({ count: 1, offset: 0 }),
+        USER,
       );
       expect(bundle).toMatchObject({
         resourceType: 'Bundle',
@@ -108,7 +108,7 @@ describe('PatientController', () => {
 
     it('rejects a bad parameter before calling the service', async () => {
       await expect(
-        controller.search({ birthdate: 'banana' }),
+        controller.search({ birthdate: 'banana' }, USER),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(service.search).not.toHaveBeenCalled();
     });

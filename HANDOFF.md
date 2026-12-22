@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-22
 **Current phase:** Phase 3 (Appointments and Encounters). Phase 2 is done.
-**Next step:** Lesson 37, limit practitioners to their own patients (see section 4)
+**Next step:** Lesson 38, appointments and visits in the seed (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -74,7 +74,8 @@ End of day: `docker compose down` (keeps your data).
 | Encounter schema + mapper (`src/fhir/encounter/`), `hasExactlyOne`/`isReferenceTo` shared in `datatypes.schema.ts`; no routes yet | ✅ committed | [33 Schema and mapper](docs/lessons/33-encounter-schema-and-mapper.md) |
 | `POST /fhir/Encounter` and `GET /:id`; appointment must match both people; `visibleTo` and `uniqueViolationIndex` moved to `fhir/common`. 13 unit + 6 e2e tests | ✅ committed | [34 Create and read](docs/lessons/34-encounter-create-and-read.md) |
 | `PUT /fhir/Encounter/:id`; `finished` → appointment `fulfilled` in one transaction (`AppointmentService.fulfil()`, exported). 14 unit + 5 e2e tests | ✅ committed | [35 Finish a visit](docs/lessons/35-finish-encounter-transaction.md) |
-| `GET /fhir/Encounter` search (`_id`, `patient`, `practitioner`, `date`, `status`), newest first, no start at the top. 6 unit + 4 e2e tests. **Encounter module done** | ⏳ not committed yet | [36 Encounter search](docs/lessons/36-encounter-search.md) |
+| `GET /fhir/Encounter` search (`_id`, `patient`, `practitioner`, `date`, `status`), newest first, no start at the top. 6 unit + 4 e2e tests. **Encounter module done** | ✅ committed | [36 Encounter search](docs/lessons/36-encounter-search.md) |
+| Practitioners read and search only their own patients (`patientsVisibleTo()` in `patient-where.ts`). 4 unit + 6 e2e tests | ⏳ not committed yet | [37 Own patients](docs/lessons/37-practitioners-own-patients.md) |
 
 ## 3. What's NOT done yet
 
@@ -82,11 +83,11 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lesson 36 is not committed yet** (35 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 424/424, e2e 137/137, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
+**Lesson 37 is not committed yet** (36 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 428/428, e2e 143/143, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
 
-### ⚠️ Known security gap
+### Access to patients
 
-Patients are limited to their own record (Lesson 22), but **practitioners can read and search all patients**. Limiting them to patients they have appointments with needs the Appointment table (Phase 3 roadmap item). Don't deploy before that.
+The old gap (practitioners could read every patient) was closed in Lesson 37. What remains by design: a practitioner who knows a patient's id can record a walk-in and then read that patient. The encounter shows who did it. Think about an audit log before deploying.
 
 ### 📝 Homework (optional, before the next lesson)
 
@@ -112,15 +113,14 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ---
 
-## 4. Next step in detail: Lesson 37, practitioners see only their own patients
+## 4. Next step in detail: Lesson 38, appointments and visits in the seed
 
-Appointment and Encounter are done, so the link between a doctor and a patient is now in the database. Farhan wants **two points at a time**.
+The seeded doctors see **no patients** until someone books (Lesson 37), so a demo looks empty. Farhan wants **two points at a time**.
 
-- Limit `GET /fhir/Patient/:id` and the Patient search for practitioners (closes the security gap in section 3).
-- To decide: what makes someone "your patient"? Proposed: a non-cancelled appointment, or any encounter (walk-ins).
-- Consequence: a doctor can't look up a new walk-in patient by name, so someone else must give them the id.
+- Add fake appointments (past and coming) and a few finished encounters to `prisma/seed.ts`.
+- It must stay safe to run twice, and the dates must be relative to today.
 
-Then: appointments and encounters in the seed script, and the open questions below.
+Then decide the open questions below; after that Phase 3 is done and Phase 4 (prescriptions) starts.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - `POST` accepts any length and any time of day. A patient could book a doctor for a whole day. Should patients be limited to the slots from the slots endpoint?
@@ -133,7 +133,8 @@ Then: appointments and encounters in the seed script, and the open questions bel
 | Decision | Where recorded |
 |---|---|
 | Finishing a visit whose appointment is `cancelled`/`noshow` is a **409**, not a silent change; a finished encounter can't be reopened or lose its appointment (400) | [Lesson 35](docs/lessons/35-finish-encounter-transaction.md) |
-| A practitioner may record a **walk-in for any patient**. Revisit when practitioners are limited to their own patients: a walk-in would grant access | [Lesson 34](docs/lessons/34-encounter-create-and-read.md) |
+| A practitioner may record a **walk-in for any patient**, and that gives them access to the patient | [Lesson 34](docs/lessons/34-encounter-create-and-read.md) |
+| "Own patient" = a **non-cancelled appointment or any recorded visit**; anyone else's is a 404. Doctors can't look up a new walk-in by name: an admin gives the id | [Lesson 37](docs/lessons/37-practitioners-own-patients.md) |
 | An Encounter's appointment is **optional** (walk-ins) and **at most one** encounter per appointment (`@unique`) | [Lesson 32](docs/lessons/32-encounter-table.md) |
 | Keep NestJS 12 defaults: **Vitest** (not Jest), **oxlint** (not ESLint), **ESM** | [ADR-009](docs/DECISIONS.md) |
 | Removed NestJS Observe, `@nestjs/mau`, `deploy` script and generated AI-agent files | ADR-009 |

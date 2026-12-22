@@ -200,9 +200,10 @@ export class PatientController {
   @Get()
   async search(
     @Query() query: Record<string, unknown>,
+    @CurrentUser() user: AuthUser,
   ): Promise<Bundle<FhirPatient>> {
     const search = parsePatientSearch(query);
-    const { total, patients } = await this.patientService.search(search);
+    const { total, patients } = await this.patientService.search(search, user);
     const links = buildSearchLinks({
       baseUrl: this.baseUrl,
       resourceType: 'Patient',
@@ -220,7 +221,7 @@ export class PatientController {
   @ApiResponse({ status: 200, content: fhirJson(patientExample) })
   @ApiResponse({
     status: 404,
-    description: 'No patient with this id',
+    description: 'No patient with this id, or not one of your patients',
     content: fhirJson(notFoundExample),
   })
   @Roles('patient', 'practitioner', 'admin')

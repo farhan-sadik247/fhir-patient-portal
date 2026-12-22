@@ -91,6 +91,7 @@ Use this to revise before interviews.
 | 2026-12-22 | Foreign key (row exists) vs service check (rows agree) | | `apps/api/src/fhir/encounter/encounter.service.ts` | (none) |
 | 2026-12-22 | Transaction across two resources, rollback on throw; shared module (`exports` + `imports`) | | `apps/api/src/fhir/encounter/encounter.service.ts`, `encounter.module.ts` | `NgModule` `exports` |
 | 2026-12-22 | Sorting with empty values (`nulls: 'first'`); NULL matches no comparison in SQL | | `apps/api/src/fhir/encounter/encounter.service.ts` | Custom compare function in `sort()` |
+| 2026-12-22 | Prisma relation filter (`some` = SQL `EXISTS`), least privilege | | `apps/api/src/fhir/patient/patient-where.ts` | `Array.prototype.some` |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

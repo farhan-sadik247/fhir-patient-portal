@@ -43,6 +43,7 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 34 | [Recording and reading an encounter](34-encounter-create-and-read.md) | Encounter module (part 3) | Existence vs agreement between rows, wiring a module, sharing code |
 | 35 | [Finishing a visit in one transaction](35-finish-encounter-transaction.md) | Encounter module (part 4) | Interactive transactions, rollback, exporting a service |
 | 36 | [Searching encounters](36-encounter-search.md) | Encounter module (part 5) | Sorting with empty values, NULL in comparisons, copy vs share |
+| 37 | [Practitioners see only their own patients](37-practitioners-own-patients.md) | Limit practitioners to their own patients | Relation filters (`some`), least privilege |
 
 ## How to revise
 

@@ -1,11 +1,51 @@
+import { ForbiddenException } from '@nestjs/common';
+import type { AuthUser } from '../../auth/auth-user.js';
 import { parsePatientSearch } from './patient-search.js';
-import { buildPatientWhere } from './patient-where.js';
+import { buildPatientWhere, patientsVisibleTo } from './patient-where.js';
 
 /** Parse a query and build the where: tests read like URLs. */
 const whereFor = (query: Record<string, unknown>) =>
   buildPatientWhere(parsePatientSearch(query));
 
 const insensitive = 'insensitive' as const;
+
+describe('patientsVisibleTo', () => {
+  const ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+  const ADMIN: AuthUser = {
+    userId: 'u1',
+    role: 'admin',
+    patientId: null,
+    practitionerId: null,
+  };
+  const PATIENT: AuthUser = { ...ADMIN, role: 'patient', patientId: ID };
+  const DOCTOR: AuthUser = {
+    ...ADMIN,
+    role: 'practitioner',
+    practitionerId: ID,
+  };
+
+  it('admin: everyone; patient: themself; practitioner: linked patients', () => {
+    expect(patientsVisibleTo(ADMIN)).toEqual({});
+    expect(patientsVisibleTo(PATIENT)).toEqual({ id: ID });
+    expect(patientsVisibleTo(DOCTOR)).toEqual({
+      OR: [
+        {
+          appointments: {
+            some: { practitionerId: ID, status: { not: 'cancelled' } },
+          },
+        },
+        { encounters: { some: { practitionerId: ID } } },
+      ],
+    });
+  });
+
+  it.each<[string, AuthUser]>([
+    ['patient', { ...PATIENT, patientId: null }],
+    ['practitioner', { ...DOCTOR, practitionerId: null }],
+  ])('refuses an unlinked %s instead of showing everyone', (_l, user) => {
+    expect(() => patientsVisibleTo(user)).toThrow(ForbiddenException);
+  });
+});
 
 describe('buildPatientWhere', () => {
   it('no filters → AND: [] (everything)', () => {

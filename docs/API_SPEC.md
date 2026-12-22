@@ -22,11 +22,11 @@ Roles: **P** = patient, **D** = practitioner (doctor), **A** = admin. "Own" mean
 | Method | Path | Who |
 |---|---|---|
 | POST | `/fhir/Patient` | A (patients are created by `/api/auth/register`) |
-| GET | `/fhir/Patient/:id` | P (own), D (has appointment with), A |
+| GET | `/fhir/Patient/:id` | P (own), D (own patients), A |
 | GET | `/fhir/Patient?name=&birthdate=&gender=` | D (limited to own patients), A |
 | PUT | `/fhir/Patient/:id` | P (own), A |
 
-> Roles and the patient "own" limit are enforced (**403**, also for ids that don't exist). The practitioner limits are **not yet**: they need Appointments (Phase 3).
+> A patient asking for another patient gets **403**, also for ids that don't exist. A practitioner's own patients: a non-cancelled appointment, or any recorded visit. Anyone else's patient gives a practitioner **404**, the same as an unknown id, and is left out of search results and `total`.
 
 ### Practitioner
 | Method | Path | Who |

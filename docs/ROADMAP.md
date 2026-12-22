@@ -61,7 +61,7 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
   - [x] Update; `finished` sets the appointment to `fulfilled`
   - [x] Search
 - [x] Search by `patient`, `practitioner`, `date` (with `ge`/`le`), `status`
-- [ ] Practitioners read and search only patients they have appointments with
+- [x] Practitioners read and search only their own patients (a non-cancelled appointment, or any visit)
 - [x] Tests for overlap and access rules
 - [ ] Add appointments to the seed script
 
@@ -104,4 +104,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 3** (Appointments and Encounters): next step: limit practitioners to their own patients (Appointment and Encounter are done). Phase 2 is done.
+**Phase 3** (Appointments and Encounters): next step: add appointments to the seed script (Appointment, Encounter and all access rules are done). Phase 2 is done.

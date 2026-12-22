@@ -7,6 +7,7 @@ import {
 } from '../../generated/prisma/client.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
 import { parsePatientSearch } from './patient-search.js';
+import { patientsVisibleTo } from './patient-where.js';
 import { PatientService } from './patient.service.js';
 
 const ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -24,6 +25,13 @@ const OWNER: AuthUser = {
   role: 'patient',
   patientId: ID,
   practitionerId: null,
+};
+
+const DOCTOR: AuthUser = {
+  userId: 'u-doctor',
+  role: 'practitioner',
+  patientId: null,
+  practitionerId: OTHER_ID,
 };
 
 /** A row as Prisma would return it. */
@@ -57,7 +65,7 @@ describe('PatientService', () => {
   let prisma: {
     patient: {
       create: ReturnType<typeof vi.fn>;
-      findUnique: ReturnType<typeof vi.fn>;
+      findFirst: ReturnType<typeof vi.fn>;
       update: ReturnType<typeof vi.fn>;
       count: ReturnType<typeof vi.fn>;
       findMany: ReturnType<typeof vi.fn>;
@@ -69,7 +77,7 @@ describe('PatientService', () => {
     prisma = {
       patient: {
         create: vi.fn(),
-        findUnique: vi.fn(),
+        findFirst: vi.fn(),
         update: vi.fn(),
         count: vi.fn(),
         findMany: vi.fn(),
@@ -112,18 +120,26 @@ describe('PatientService', () => {
 
   describe('findById', () => {
     it('returns the patient when the row exists', async () => {
-      prisma.patient.findUnique.mockResolvedValue(makeRow());
+      prisma.patient.findFirst.mockResolvedValue(makeRow());
 
       const result = await service.findById(ID, ADMIN);
 
-      expect(prisma.patient.findUnique).toHaveBeenCalledWith({
-        where: { id: ID },
+      expect(prisma.patient.findFirst).toHaveBeenCalledWith({
+        where: { AND: [{}, { id: ID }] },
       });
       expect(result.id).toBe(ID);
     });
 
+    it('a practitioner: looks only among their own patients', async () => {
+      prisma.patient.findFirst.mockResolvedValue(makeRow());
+      await service.findById(ID, DOCTOR);
+      expect(prisma.patient.findFirst).toHaveBeenCalledWith({
+        where: { AND: [patientsVisibleTo(DOCTOR), { id: ID }] },
+      });
+    });
+
     it('throws NotFoundException when there is no row', async () => {
-      prisma.patient.findUnique.mockResolvedValue(null);
+      prisma.patient.findFirst.mockResolvedValue(null);
 
       await expect(service.findById(ID, ADMIN)).rejects.toThrow(
         new NotFoundException(`Patient/${ID} not found`),
@@ -135,7 +151,7 @@ describe('PatientService', () => {
     const body: FhirPatient = { resourceType: 'Patient' };
 
     it('a patient can read and update their own record', async () => {
-      prisma.patient.findUnique.mockResolvedValue(makeRow());
+      prisma.patient.findFirst.mockResolvedValue(makeRow());
       prisma.patient.update.mockResolvedValue(makeRow({ versionId: 2 }));
 
       expect((await service.findById(ID, OWNER)).id).toBe(ID);
@@ -155,7 +171,7 @@ describe('PatientService', () => {
       await expect(service.update(ID, body, user)).rejects.toThrow(
         ForbiddenException,
       );
-      expect(prisma.patient.findUnique).not.toHaveBeenCalled();
+      expect(prisma.patient.findFirst).not.toHaveBeenCalled();
       expect(prisma.patient.update).not.toHaveBeenCalled();
     });
   });
@@ -170,9 +186,14 @@ describe('PatientService', () => {
         _offset: '10',
       });
 
-      const result = await service.search(search);
+      const result = await service.search(search, DOCTOR);
 
-      const where = { AND: [{ gender: { in: ['female'] } }] };
+      const where = {
+        AND: [
+          patientsVisibleTo(DOCTOR),
+          { AND: [{ gender: { in: ['female'] } }] },
+        ],
+      };
       expect(prisma.patient.count).toHaveBeenCalledWith({ where });
       expect(prisma.patient.findMany).toHaveBeenCalledWith({
         where,

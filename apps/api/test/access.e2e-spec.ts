@@ -131,12 +131,14 @@ describe('Access rules (e2e)', () => {
 
     it.each(cases)('%s %s as %s → %i', async (method, path, role, status) => {
       // The patient OWNS this id, so only the role decides here. Other
-      // people's records: see "ownership" in patient.e2e-spec.ts.
-      const api = await loginAs(
-        app,
-        role,
-        role === 'patient' ? { patientId: UNKNOWN_ID } : {},
-      );
+      // people's records: see "ownership" in patient.e2e-spec.ts and
+      // patient-access.e2e-spec.ts.
+      const links = {
+        patient: { patientId: UNKNOWN_ID },
+        practitioner: { practitionerId: UNKNOWN_ID },
+        admin: {},
+      };
+      const api = await loginAs(app, role, links[role]);
       const req = api[method](path);
       await (method === 'get' ? req : req.send({})).expect(status);
     });
