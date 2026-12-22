@@ -98,20 +98,26 @@ model Appointment {
 }
 
 model Encounter {
-  id             String    @id @default(uuid())
-  versionId      Int       @default(1)
-  lastUpdated    DateTime  @updatedAt
-  resource       Json
-  status         String
-  periodStart    DateTime?
-  patientId      String
-  practitionerId String
-  appointmentId  String?
+  id          String   @id @default(uuid()) @db.Uuid
+  versionId   Int      @default(1)
+  lastUpdated DateTime @updatedAt
+  resource    Json
 
-  patient      Patient      @relation(fields: [patientId], references: [id])
-  practitioner Practitioner @relation(fields: [practitionerId], references: [id])
-  appointment  Appointment? @relation(fields: [appointmentId], references: [id])
+  // Search columns (copied out of `resource`)
+  status      String // planned | in-progress | finished | cancelled
+  periodStart DateTime? // UTC; empty while the visit hasn't started
 
+  patientId      String       @db.Uuid
+  patient        Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitionerId String       @db.Uuid
+  practitioner   Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+
+  // Optional: a walk-in has no appointment. @unique = at most one visit per
+  // appointment. Postgres allows any number of empty (NULL) values.
+  appointmentId String?      @unique @db.Uuid
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  @@index([practitionerId, periodStart])
   @@index([patientId, periodStart])
 }
 

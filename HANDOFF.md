@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-22
 **Current phase:** Phase 3 (Appointments and Encounters). Phase 2 is done.
-**Next step:** Lesson 32, Encounter module (see section 4)
+**Next step:** Lesson 33, Encounter schema and mapper (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -69,7 +69,8 @@ End of day: `docker compose down` (keeps your data).
 | `POST /fhir/Appointment` (patient for self, admin for anyone); exclusion constraint in migration `20261219133529_prevent_double_booking` → 409; unknown person → 400 | ✅ committed | [28 Booking](docs/lessons/28-booking-without-double-booking.md) |
 | `GET /fhir/Appointment/:id` and search (`_id`, `patient`, `practitioner`, `date`, `status`), limited by `visibleTo(user)` | ✅ committed | [29 Read and access](docs/lessons/29-appointment-read-and-access.md) |
 | `GET /api/practitioners/:id/slots?date=` (`src/slots/`). Lessons 27–30 add 69 unit + 17 e2e tests | ✅ committed | [30 Slots](docs/lessons/30-slots-endpoint.md) |
-| `PUT /fhir/Appointment/:id`: patient cancels before the start, practitioner changes status only, admin anything; `versionId` check → 409. 12 unit + 3 e2e tests | ⏳ not committed yet | [31 Cancel](docs/lessons/31-cancel-and-update-appointment.md) |
+| `PUT /fhir/Appointment/:id`: patient cancels before the start, practitioner changes status only, admin anything; `versionId` check → 409. 12 unit + 3 e2e tests | ✅ committed | [31 Cancel](docs/lessons/31-cancel-and-update-appointment.md) |
+| `Encounter` model + migration `20261222084511_add_encounter`: links to Patient and Practitioner, optional `@unique` `appointmentId`; no module yet | ⏳ not committed yet | [32 Encounter table](docs/lessons/32-encounter-table.md) |
 
 ## 3. What's NOT done yet
 
@@ -77,7 +78,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lesson 31 is not committed yet** (27–30 are). All checks passed after it: `tsc`, lint, `format:check`, unit 364/364, e2e 122/122, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
+**Lesson 32 is not committed yet** (31 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 364/364, e2e 122/122, build. The local database holds the 14 seed users, plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
 
 ### ⚠️ Known security gap
 
@@ -107,15 +108,13 @@ Patients are limited to their own record (Lesson 22), but **practitioners can re
 
 ---
 
-## 4. Next step in detail: Lesson 32, Encounter module
+## 4. Next step in detail: Lesson 33, Encounter schema and mapper
 
-An Encounter is the visit that actually happened. Booking, reading, cancelling and slots work (Lessons 26–31).
+The table exists (Lesson 32). Nothing reads or writes it yet.
 
-- Prisma model + migration, schema and mapper, then create and read, one step at a time.
-- Created by the practitioner of the appointment (or an admin).
-- Finishing an encounter sets the appointment to `fulfilled`, in one transaction. Add 1 to the appointment's `versionId` there too, so a cancel at the same moment gets a 409.
-
-Then: limit practitioners to their own patients (closes the security gap in section 3).
+- `encounter.schema.ts` (Zod) and `encounter.mapper.ts` with unit tests, following the Appointment ones. A good one for Farhan to write.
+- Then Lesson 34: create, read, update. The practitioner of the appointment (or an admin) creates. Check that patient and practitioner match the appointment's. `finished` sets the appointment to `fulfilled` in one transaction, adding 1 to its `versionId`.
+- Then Lesson 35: search.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - `POST` accepts any length and any time of day. A patient could book a doctor for a whole day. Should patients be limited to the slots from the slots endpoint?
@@ -127,6 +126,7 @@ Then: limit practitioners to their own patients (closes the security gap in sect
 
 | Decision | Where recorded |
 |---|---|
+| An Encounter's appointment is **optional** (walk-ins) and **at most one** encounter per appointment (`@unique`) | [Lesson 32](docs/lessons/32-encounter-table.md) |
 | Keep NestJS 12 defaults: **Vitest** (not Jest), **oxlint** (not ESLint), **ESM** | [ADR-009](docs/DECISIONS.md) |
 | Removed NestJS Observe, `@nestjs/mau`, `deploy` script and generated AI-agent files | ADR-009 |
 | **Zod 4** for env validation, with our own `validateEnv()` function | [ADR-010](docs/DECISIONS.md) |

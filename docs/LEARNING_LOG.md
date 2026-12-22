@@ -86,6 +86,7 @@ Use this to revise before interviews.
 | 2026-12-19 | Row-level access: the access rule inside the query | | `apps/api/src/fhir/appointment/appointment-where.ts` | (none) |
 | 2026-12-19 | Pure functions with `now` as a parameter; `@Query({ schema })` | | `apps/api/src/slots/` | A pure pipe |
 | 2026-12-22 | Optimistic locking (`versionId` in the `where` → 409), state transition rules on a full-replace `PUT` | | `apps/api/src/fhir/appointment/appointment.service.ts` | ETag / `If-Match` check |
+| 2026-12-22 | Optional one-to-one relation (`?` + `@unique`; NULLs never collide) | | `apps/api/prisma/schema.prisma` | Optional property |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

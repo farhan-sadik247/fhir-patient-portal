@@ -50,6 +50,7 @@ model Patient {
   // Back side of one-to-many: also no column here. The link is stored in
   // Appointment.patientId.
   appointments Appointment[]
+  encounters   Encounter[]
 
   // Range searches on birthdate (ge/le) can use this index.
   // No index on family/given: a "contains" search (ILIKE '%hoss%') can't use a
@@ -77,6 +78,7 @@ model Practitioner {
 
   // Back side of one-to-many (see Appointment.practitionerId).
   appointments Appointment[]
+  encounters   Encounter[]
 }
 
 // FHIR Appointment: one patient meets one practitioner at a set time.
@@ -101,6 +103,10 @@ model Appointment {
   practitionerId String       @db.Uuid
   practitioner   Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
 
+  // The visit that came out of this appointment, if it happened. Not a list:
+  // Encounter.appointmentId is unique.
+  encounter Encounter?
+
   // Two more rules live only in SQL, because Prisma can't describe them (see
   // the migration "prevent_double_booking"): `end` is after `start`, and one
   // practitioner's `booked` appointments never overlap.
@@ -110,6 +116,32 @@ model Appointment {
   // (Postgres does not index foreign keys by itself.)
   @@index([practitionerId, start])
   @@index([patientId, start])
+}
+
+// FHIR Encounter: a visit that actually happened (an Appointment is the plan).
+// https://hl7.org/fhir/R4/encounter.html
+model Encounter {
+  id          String   @id @default(uuid()) @db.Uuid
+  versionId   Int      @default(1)
+  lastUpdated DateTime @updatedAt
+  resource    Json
+
+  // Search columns (copied out of `resource`)
+  status      String // planned | in-progress | finished | cancelled
+  periodStart DateTime? // UTC; empty while the visit hasn't started
+
+  patientId      String       @db.Uuid
+  patient        Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitionerId String       @db.Uuid
+  practitioner   Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+
+  // Optional: a walk-in has no appointment. @unique = at most one visit per
+  // appointment. Postgres allows any number of empty (NULL) values.
+  appointmentId String?      @unique @db.Uuid
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  @@index([practitionerId, periodStart])
+  @@index([patientId, periodStart])
 }
 
 // ─── Accounts ────────────────────────────────────────────────────────────────
