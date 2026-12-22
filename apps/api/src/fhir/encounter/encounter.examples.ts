@@ -1,4 +1,4 @@
-import type { Encounter as FhirEncounter } from '@medplum/fhirtypes';
+import type { Bundle, Encounter as FhirEncounter } from '@medplum/fhirtypes';
 import { outcomeExample } from '../common/swagger-examples.js';
 
 /** Example JSON for Swagger. Fake data only. */
@@ -38,6 +38,25 @@ export const encounterFinishExample: FhirEncounter = {
   ...encounterExample,
   status: 'finished',
   period: { start: '2027-01-20T04:05:00Z', end: '2027-01-20T04:23:00Z' },
+};
+
+export const encounterBundleExample: Bundle<FhirEncounter> = {
+  resourceType: 'Bundle',
+  type: 'searchset',
+  total: 1,
+  link: [
+    {
+      relation: 'self',
+      url: 'http://localhost:3001/fhir/Encounter?status=in-progress&_count=20&_offset=0',
+    },
+  ],
+  entry: [
+    {
+      fullUrl: `http://localhost:3001/fhir/Encounter/${EXAMPLE_ID}`,
+      resource: encounterExample,
+      search: { mode: 'match' },
+    },
+  ],
 };
 
 export const badRequestExample = outcomeExample(

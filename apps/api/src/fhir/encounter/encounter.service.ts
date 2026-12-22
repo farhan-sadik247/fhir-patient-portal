@@ -24,8 +24,25 @@ import {
   toEncounterData,
   toFhirEncounter,
 } from './encounter.mapper.js';
+import type { EncounterSearch } from './encounter-search.js';
+import { buildEncounterWhere } from './encounter-where.js';
 
-/** Business logic for the FHIR Encounter resource: create, read, update. */
+/** One page of search results plus the number of matches on all pages. */
+export interface EncounterSearchResult {
+  total: number;
+  encounters: FhirEncounter[];
+}
+
+/**
+ * Newest first, like a medical history. Visits without a start (planned) come
+ * before all others. `id` breaks ties, so paging is stable.
+ */
+const SEARCH_ORDER: Prisma.EncounterOrderByWithRelationInput[] = [
+  { periodStart: { sort: 'desc', nulls: 'first' } },
+  { id: 'asc' },
+];
+
+/** Business logic for the FHIR Encounter resource: create, read, search, update. */
 @Injectable()
 export class EncounterService {
   constructor(
@@ -122,6 +139,24 @@ export class EncounterService {
       throw new NotFoundException(`Encounter/${id} not found`);
     }
     return toFhirEncounter(row);
+  }
+
+  /** FHIR search: one page of the matches this user may see, plus the total. */
+  async search(
+    search: EncounterSearch,
+    user: AuthUser,
+  ): Promise<EncounterSearchResult> {
+    const where = buildEncounterWhere(search, user);
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.encounter.count({ where }),
+      this.prisma.encounter.findMany({
+        where,
+        orderBy: SEARCH_ORDER,
+        skip: search.offset,
+        take: search.count,
+      }),
+    ]);
+    return { total, encounters: rows.map(toFhirEncounter) };
   }
 
   /**

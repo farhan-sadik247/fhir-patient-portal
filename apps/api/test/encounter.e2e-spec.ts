@@ -247,6 +247,80 @@ describe('Encounters (e2e)', () => {
     });
   });
 
+  describe('GET /fhir/Encounter?search', () => {
+    let older: string; //   Rahim + Nusrat, 5 March, in-progress
+    let newer: string; //   Rahim + Tanvir, 6 March, finished
+    let planned: string; // Rahim + Nusrat, no start yet
+    let other: string; //   Ayesha + Nusrat, 5 March
+
+    beforeEach(async () => {
+      const add = async (api: Api, body: object) =>
+        (await record(api, body).expect(201)).body.id as string;
+      older = await add(asNusrat, visit(rahim, nusrat));
+      planned = await add(asNusrat, {
+        ...visit(rahim, nusrat),
+        status: 'planned',
+        period: undefined,
+      });
+      newer = await add(asTanvir, {
+        ...visit(rahim, tanvir),
+        status: 'finished',
+        period: { start: '2035-03-06T04:00:00Z', end: '2035-03-06T04:20:00Z' },
+      });
+      other = await add(asNusrat, visit(ayesha, nusrat));
+    });
+
+    async function ids(api: Api, query: string): Promise<string[]> {
+      const res = await api.get(`/fhir/Encounter?${query}`).expect(200);
+      const entries = res.body.entry as { resource: { id: string } }[];
+      expect(res.body.total).toBe(entries.length);
+      return entries.map((entry) => entry.resource.id);
+    }
+
+    it('only your own: not started first, then newest first', async () => {
+      expect(await ids(asRahim, '')).toEqual([planned, newer, older]);
+      expect(await ids(asAyesha, '')).toEqual([other]);
+      expect(await ids(asTanvir, '')).toEqual([newer]);
+      expect((await ids(asNusrat, '')).sort()).toEqual(
+        [planned, older, other].sort(),
+      );
+    });
+
+    it("asking for someone else's gives nothing", async () => {
+      expect(await ids(asAyesha, `patient=${rahim}`)).toEqual([]);
+      expect(await ids(asAyesha, `_id=${older}`)).toEqual([]);
+      expect(await ids(asTanvir, `practitioner=${nusrat}`)).toEqual([]);
+    });
+
+    it('filters by patient, practitioner, date and status', async () => {
+      expect(await ids(asAdmin, `patient=Patient/${rahim}`)).toEqual([
+        planned,
+        newer,
+        older,
+      ]);
+      expect(await ids(asRahim, `practitioner=${tanvir}`)).toEqual([newer]);
+      expect(await ids(asRahim, 'status=planned,finished')).toEqual([
+        planned,
+        newer,
+      ]);
+      // A visit without a start never matches a date.
+      expect(await ids(asRahim, 'date=ge2035-03-05')).toEqual([newer, older]);
+      expect(await ids(asRahim, 'date=ge2035-03-05&date=lt2035-03-06')).toEqual(
+        [older],
+      );
+    });
+
+    it('pages with a next link; 400 for a bad value', async () => {
+      const res = await asRahim.get('/fhir/Encounter?_count=2').expect(200);
+      expect(res.body.total).toBe(3);
+      expect(res.body.link[1]).toEqual({
+        relation: 'next',
+        url: 'http://localhost:3001/fhir/Encounter?_count=2&_offset=2',
+      });
+      await asRahim.get('/fhir/Encounter?status=booked').expect(400);
+    });
+  });
+
   it("403 for a patient, and for another doctor's visit", async () => {
     await record(asRahim, visit(rahim, nusrat)).expect(403);
     await record(asTanvir, visit(rahim, nusrat)).expect(403);

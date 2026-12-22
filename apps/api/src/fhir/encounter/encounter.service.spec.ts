@@ -10,6 +10,7 @@ import { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
 import type { AppointmentService } from '../appointment/appointment.service.js';
 import { toEncounterData } from './encounter.mapper.js';
+import { parseEncounterSearch } from './encounter-search.js';
 import { EncounterService } from './encounter.service.js';
 
 const ID = '3a2b1c0d-9e8f-4a7b-8c6d-5e4f3a2b1c0d';
@@ -65,7 +66,13 @@ function dbError(code: string, index?: string) {
 
 describe('EncounterService', () => {
   const prisma = {
-    encounter: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+    encounter: {
+      create: vi.fn(),
+      findFirst: vi.fn(),
+      update: vi.fn(),
+      count: vi.fn(),
+      findMany: vi.fn(),
+    },
     appointment: { findFirst: vi.fn() },
     $transaction: vi.fn(),
   };
@@ -222,6 +229,35 @@ describe('EncounterService', () => {
         ConflictException,
       );
     });
+  });
+
+  it('search counts and fetches with the same, limited where', async () => {
+    prisma.$transaction.mockImplementation((queries: Promise<unknown>[]) =>
+      Promise.all(queries),
+    );
+    prisma.encounter.count.mockResolvedValue(7);
+    prisma.encounter.findMany.mockResolvedValue([row]);
+
+    const result = await service.search(
+      parseEncounterSearch({ status: 'finished', _count: '5', _offset: '5' }),
+      PATIENT,
+    );
+
+    const where = {
+      AND: [{ patientId: PATIENT_ID }, { status: { in: ['finished'] } }],
+    };
+    expect(prisma.encounter.count).toHaveBeenCalledWith({ where });
+    expect(prisma.encounter.findMany).toHaveBeenCalledWith({
+      where,
+      orderBy: [
+        { periodStart: { sort: 'desc', nulls: 'first' } },
+        { id: 'asc' },
+      ],
+      skip: 5,
+      take: 5,
+    });
+    expect(result.total).toBe(7);
+    expect(result.encounters.map((e) => e.id)).toEqual([ID]);
   });
 
   it('findById looks only among the encounters the user may see', async () => {

@@ -54,15 +54,15 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 - [x] Slots helper endpoint
 - [ ] Limit patient bookings to the times from the slots endpoint (proposed, not decided)
 - [x] Patient cancel flow (`PUT /fhir/Appointment/:id`)
-- [ ] Encounter module; finishing an encounter sets appointment `fulfilled` (in one transaction)
+- [x] Encounter module; finishing an encounter sets appointment `fulfilled` (in one transaction)
   - [x] Prisma model + migration (appointment optional, at most one encounter each)
   - [x] Schema + mapper
   - [x] Create and read, with access rules
   - [x] Update; `finished` sets the appointment to `fulfilled`
-  - [ ] Search
-- [ ] Search by `patient`, `practitioner`, `date` (with `ge`/`le`), `status` (Appointment done, Encounter to do)
+  - [x] Search
+- [x] Search by `patient`, `practitioner`, `date` (with `ge`/`le`), `status`
 - [ ] Practitioners read and search only patients they have appointments with
-- [ ] Tests for overlap and access rules (Appointment done, Encounter to do)
+- [x] Tests for overlap and access rules
 - [ ] Add appointments to the seed script
 
 ## Phase 4: Prescriptions, Results and Reminders (week 5–6)
@@ -104,4 +104,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 3** (Appointments and Encounters): next step: Encounter search (booking, reading, cancelling and slots work). Phase 2 is done.
+**Phase 3** (Appointments and Encounters): next step: limit practitioners to their own patients (Appointment and Encounter are done). Phase 2 is done.

@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   Res,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -17,33 +18,38 @@ import {
   ApiOperation,
   ApiParam,
   ApiProduces,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Encounter as FhirEncounter } from '@medplum/fhirtypes';
+import type { Bundle, Encounter as FhirEncounter } from '@medplum/fhirtypes';
 import type { Response } from 'express';
 import type { AuthUser } from '../../auth/auth-user.js';
 import { CurrentUser } from '../../auth/current-user.decorator.js';
 import { Roles } from '../../auth/roles.decorator.js';
 import type { Env } from '../../config/env.schema.js';
+import { buildBundle } from '../common/bundle.js';
+import { buildSearchLinks } from '../common/search-links.js';
 import {
   fhirJson,
   forbiddenExample,
   unauthorizedExample,
 } from '../common/swagger-examples.js';
+import { parseEncounterSearch } from './encounter-search.js';
 import {
   badRequestExample,
   conflictExample,
+  encounterBundleExample,
   encounterCreateExample,
   encounterExample,
   encounterFinishExample,
   notFoundExample,
 } from './encounter.examples.js';
-import { encounterSchema } from './encounter.schema.js';
+import { ENCOUNTER_STATUSES, encounterSchema } from './encounter.schema.js';
 import { EncounterService } from './encounter.service.js';
 
 /**
- * FHIR REST endpoints for Encounter: create, read, update.
+ * FHIR REST endpoints for Encounter: create, read, search, update.
  * https://hl7.org/fhir/R4/encounter.html
  *
  * @Roles says which roles may call a route; which encounters they may see or
@@ -55,7 +61,7 @@ import { EncounterService } from './encounter.service.js';
 @ApiProduces('application/fhir+json')
 @ApiResponse({
   status: 400,
-  description: 'Bad request (invalid body or id)',
+  description: 'Bad request (invalid body, id or search value)',
   content: fhirJson(badRequestExample),
 })
 @ApiResponse({
@@ -118,6 +124,88 @@ export class EncounterController {
       `${this.baseUrl}/Encounter/${encounter.id}/_history/${encounter.meta?.versionId}`,
     );
     return encounter;
+  }
+
+  /** GET /fhir/Encounter?date=ge2026-12-01&status=finished → searchset Bundle. */
+  @ApiOperation({
+    summary: 'Search encounters',
+    description:
+      'Returns a `searchset` Bundle, newest first; visits that have not ' +
+      'started are at the top. Patients and practitioners only ever get ' +
+      'their own. Unknown parameters are ignored. ' +
+      'https://hl7.org/fhir/R4/search.html',
+  })
+  @ApiQuery({
+    name: '_id',
+    required: false,
+    description: 'Encounter id (UUID)',
+  })
+  @ApiQuery({
+    name: 'patient',
+    required: false,
+    description: '`<UUID>` or `Patient/<UUID>`',
+  })
+  @ApiQuery({
+    name: 'practitioner',
+    required: false,
+    description: '`<UUID>` or `Practitioner/<UUID>`',
+  })
+  @ApiQuery({
+    name: 'date',
+    required: false,
+    description:
+      'Start of the visit, as a UTC day. Prefixes: `eq` (default), `gt`, ' +
+      '`lt`, `ge`, `le`. Repeat it for a range. Never matches a visit ' +
+      'without a start.',
+    example: 'ge2026-12-01',
+  })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    description: `One or more of: ${ENCOUNTER_STATUSES.join(', ')}`,
+    example: 'finished',
+  })
+  @ApiQuery({
+    name: '_count',
+    required: false,
+    type: Number,
+    description: 'Page size. Default 20, max 100.',
+  })
+  @ApiQuery({
+    name: '_offset',
+    required: false,
+    type: Number,
+    description: 'Results to skip. Default 0.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'A searchset Bundle (with a `next` link if there are more)',
+    content: fhirJson(encounterBundleExample),
+  })
+  @Roles('patient', 'practitioner', 'admin')
+  @Get()
+  async search(
+    @Query() query: Record<string, unknown>,
+    @CurrentUser() user: AuthUser,
+  ): Promise<Bundle<FhirEncounter>> {
+    const search = parseEncounterSearch(query);
+    const { total, encounters } = await this.encounterService.search(
+      search,
+      user,
+    );
+    const links = buildSearchLinks({
+      baseUrl: this.baseUrl,
+      resourceType: 'Encounter',
+      applied: search.applied,
+      count: search.count,
+      offset: search.offset,
+      total,
+    });
+    return buildBundle(encounters, {
+      baseUrl: this.baseUrl,
+      total,
+      ...links,
+    });
   }
 
   /** GET /fhir/Encounter/:id → 200, 400 (not a UUID) or 404. */
