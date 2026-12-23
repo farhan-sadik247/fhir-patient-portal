@@ -16,7 +16,10 @@ import {
   foreignKeyViolation,
   isRecordNotFound,
 } from '../common/prisma-errors.js';
-import { patientsVisibleTo } from '../patient/patient-where.js';
+import {
+  assertEncounterOfPatient,
+  assertOwnPatient,
+} from '../common/write-checks.js';
 import {
   type MedicationRequestWriteData,
   toFhirMedicationRequest,
@@ -61,8 +64,12 @@ export class MedicationRequestService {
         'status: a new prescription must be active',
       );
     }
-    await this.assertOwnPatient(data.patientId, user);
-    await this.assertEncounterFits(data);
+    await assertOwnPatient(this.prisma, data.patientId, user);
+    await assertEncounterOfPatient(
+      this.prisma,
+      data.encounterId,
+      data.patientId,
+    );
 
     try {
       return toFhirMedicationRequest(
@@ -112,7 +119,11 @@ export class MedicationRequestService {
     assertIsRequester(current.requesterId, user);
     assertIsRequester(data.requesterId, user);
     assertAllowedChange(current, data);
-    await this.assertEncounterFits(data);
+    await assertEncounterOfPatient(
+      this.prisma,
+      data.encounterId,
+      data.patientId,
+    );
 
     try {
       const row = await this.prisma.medicationRequest.update({
@@ -142,45 +153,6 @@ export class MedicationRequestService {
       throw new NotFoundException(`MedicationRequest/${id} not found`);
     }
     return row;
-  }
-
-  /**
-   * A practitioner prescribes only for their own patients (Lesson 37). The
-   * same 403 for an unknown patient, so the answer never tells which ids are
-   * real. Admins pass: for them the foreign key finds unknown patients.
-   */
-  private async assertOwnPatient(id: string, user: AuthUser): Promise<void> {
-    if (user.role === 'admin') {
-      return;
-    }
-    const patient = await this.prisma.patient.findFirst({
-      where: { AND: [patientsVisibleTo(user), { id }] },
-      select: { id: true },
-    });
-    if (!patient) {
-      throw new ForbiddenException(
-        'You can only prescribe for your own patients',
-      );
-    }
-  }
-
-  /** The encounter must be of the same patient: no foreign key checks that. */
-  private async assertEncounterFits(
-    data: MedicationRequestWriteData,
-  ): Promise<void> {
-    const { encounterId, patientId } = data;
-    if (!encounterId) {
-      return;
-    }
-    const match = await this.prisma.encounter.findFirst({
-      where: { id: encounterId, patientId },
-      select: { id: true },
-    });
-    if (!match) {
-      throw new BadRequestException(
-        `encounter: Encounter/${encounterId} is not an encounter of this patient`,
-      );
-    }
   }
 }
 

@@ -11,6 +11,7 @@ import {
   BLOOD_PRESSURE,
   DIASTOLIC,
   LOINC,
+  LOINC_PATTERN,
   SYSTOLIC,
   loincCode,
 } from './loinc.js';
@@ -58,7 +59,7 @@ const testCode = codeableConcept
   .refine(
     (concept) => {
       const hasLoinc = concept.coding?.some((c) => c.system === LOINC);
-      return !hasLoinc || /^\d{1,7}-\d$/.test(loincCode(concept) ?? '');
+      return !hasLoinc || LOINC_PATTERN.test(loincCode(concept) ?? '');
     },
     { error: 'must have a LOINC code like 1558-6', path: ['coding'] },
   );

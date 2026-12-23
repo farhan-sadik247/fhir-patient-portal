@@ -222,7 +222,7 @@ Blood pressure uses `component` instead of `valueQuantity`, with exactly one sys
 }
 ```
 
-**Search params:** `_id`, `patient`, `category`, `code` (LOINC code), `date`, `status`.
+**Search params:** `_id`, `patient`, `category`, `code` (LOINC: `1558-6` or `http://loinc.org|1558-6`; not the codes inside `component`), `date`, `status`.
 
 ## LOINC codes used in seed data
 

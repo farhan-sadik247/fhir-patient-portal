@@ -19,6 +19,7 @@ import { PractitionerModule } from './fhir/practitioner/practitioner.module.js';
 import { AppointmentModule } from './fhir/appointment/appointment.module.js';
 import { EncounterModule } from './fhir/encounter/encounter.module.js';
 import { MedicationRequestModule } from './fhir/medication-request/medication-request.module.js';
+import { ObservationModule } from './fhir/observation/observation.module.js';
 import { SlotsModule } from './slots/slots.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
@@ -51,6 +52,8 @@ import {
     EncounterModule,
     // /fhir/MedicationRequest
     MedicationRequestModule,
+    // /fhir/Observation
+    ObservationModule,
     // /api/practitioners/:id/slots
     SlotsModule,
     // /api/auth/register, /api/auth/login, /api/auth/me

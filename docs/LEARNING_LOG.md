@@ -100,6 +100,8 @@ Use this to revise before interviews.
 | 2026-12-23 | Status transitions; checking both the stored row and the body on update | | `apps/api/src/fhir/medication-request/medication-request.service.ts` | Reducer |
 | 2026-12-23 | Composite index: exact matches first, sort column last | | `apps/api/prisma/schema.prisma` | `Map` inside a `Map` |
 | 2026-12-23 | FHIR choice type `value[x]`, `component`, LOINC codes | | `apps/api/src/fhir/observation/observation.schema.ts` | Union type |
+| 2026-12-23 | Shared checks as plain functions; comparing two optional ids (`null === null`) | | `apps/api/src/fhir/common/write-checks.ts` | Helper in `utils/` |
+| 2026-12-23 | Token search (`system\|code`); table-driven tests with `it.each` | | `apps/api/src/fhir/observation/observation-search.ts` | `it.each` in Jest |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

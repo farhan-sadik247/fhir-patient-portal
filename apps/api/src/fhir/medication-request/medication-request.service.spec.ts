@@ -125,7 +125,7 @@ describe('MedicationRequestService', () => {
     it("403 when it is not the doctor's patient", async () => {
       prisma.patient.findFirst.mockResolvedValue(null);
       await expect(service.create(active, DOCTOR)).rejects.toThrow(
-        'You can only prescribe for your own patients',
+        'You can only do this for your own patients',
       );
       expect(prisma.medicationRequest.create).not.toHaveBeenCalled();
     });

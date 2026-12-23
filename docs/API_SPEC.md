@@ -78,10 +78,12 @@ Extra (non-FHIR helper):
 ### Observation
 | Method | Path | Who |
 |---|---|---|
-| POST | `/fhir/Observation` | D, A |
-| GET | `/fhir/Observation/:id` | P (own), D, A |
-| GET | `/fhir/Observation?patient=&category=&code=&date=&status=` | P (own), D, A |
-| PUT | `/fhir/Observation/:id` | D, A; P only to change own `preliminary` → `final` (confirm upload) |
+| POST | `/fhir/Observation` | D (own patients), A |
+| GET | `/fhir/Observation/:id` | P (own), D (own patients), A |
+| GET | `/fhir/Observation?patient=&category=&code=&date=&status=` | P (own only), D (own patients only), A |
+| PUT | `/fhir/Observation/:id` | D (performer), A. Phase 5: P, only own `preliminary` → `final` (confirm upload) |
+
+> Doctors see **all** results of their own patients, plus everything they recorded. A doctor must be the `performer` and records only for their own patients (**403**). A new result is `preliminary` or `final` (**400**). A linked encounter must be of the same patient (**400**). In a `PUT` the patient can't change, `cancelled` is the end and `final` can't go back to `preliminary` (**400**); a doctor who can see it but didn't record it gets **403**, one who can't see it **404**. Search lists the newest first.
 
 ## Uploads and insights (`/api`), Phase 5+
 
