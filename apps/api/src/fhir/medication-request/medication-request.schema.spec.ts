@@ -110,6 +110,10 @@ describe('timing.repeat', () => {
       'a one-day course',
       { boundsPeriod: { start: '2026-12-23', end: '2026-12-23' } },
     ],
+    [
+      'exactly 366 days',
+      { boundsPeriod: { start: '2027-01-01', end: '2028-01-01' } },
+    ],
   ])('accepts %s', (_label, change) => {
     expect(problemPaths(withRepeat(change))).toEqual([]);
   });
@@ -132,6 +136,22 @@ describe('timing.repeat', () => {
       '.timeOfDay.1',
     ],
     ['a frequency of 0', { frequency: 0, timeOfDay: [] }, '.frequency'],
+    [
+      '25 times a day',
+      {
+        frequency: 25,
+        timeOfDay: Array.from(
+          { length: 25 },
+          (_, minute) => `08:${String(minute).padStart(2, '0')}:00`,
+        ),
+      },
+      '.frequency',
+    ],
+    [
+      '367 days',
+      { boundsPeriod: { start: '2027-01-01', end: '2028-01-02' } },
+      '.boundsPeriod.end',
+    ],
     ['half a period', { period: 0.5 }, '.period'],
     ['a unit other than days', { periodUnit: 'h' }, '.periodUnit'],
     [

@@ -1,24 +1,33 @@
 /**
- * Fills the local database with fake users, appointments and visits:
- * `npm run seed`.
+ * Fills the local database with fake users, appointments, visits,
+ * prescriptions and results: `npm run seed`.
  * https://www.prisma.io/docs/orm/prisma-migrate/workflows/seeding
  *
  * A plain script: Nest isn't started, so there's no dependency injection and
  * we create the Prisma client ourselves. It reuses the app's mappers and
  * hashPassword, so rows look exactly like the ones the API writes.
  *
- * Safe to run again: existing accounts are skipped, never changed or deleted.
+ * Safe to run again: whatever is already there is skipped, never changed or
+ * deleted.
  */
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { toAppointmentData } from '../src/fhir/appointment/appointment.mapper.js';
 import { toEncounterData } from '../src/fhir/encounter/encounter.mapper.js';
+import { toMedicationRequestData } from '../src/fhir/medication-request/medication-request.mapper.js';
+import { toObservationData } from '../src/fhir/observation/observation.mapper.js';
 import { toPatientData } from '../src/fhir/patient/patient.mapper.js';
 import { toPractitionerData } from '../src/fhir/practitioner/practitioner.mapper.js';
 import { type Prisma, PrismaClient } from '../src/generated/prisma/client.js';
 import { hashPassword } from '../src/users/password.js';
 import { ADMIN_EMAIL, PATIENTS, PRACTITIONERS } from './seed/seed-data.js';
 import { readSeedEnv } from './seed/seed-env.js';
+import {
+  RECORDS,
+  type SavedVisit,
+  seedPrescription,
+  seedResult,
+} from './seed/seed-records.js';
 import {
   type IdOf,
   VISITS,
@@ -75,23 +84,26 @@ async function seedUsers(): Promise<void> {
   );
 }
 
-/**
- * Creates the appointments and visits, unless the seeded doctors already have
- * any: then someone has been using the database, and we leave it alone.
- */
-async function seedVisits(): Promise<void> {
+/** Reads the seeded accounts once, then looks up ids by email. */
+async function readIds(): Promise<IdOf> {
   const emails = [...PRACTITIONERS, ...PATIENTS].map((person) => person.email);
   const users = await prisma.user.findMany({
     where: { email: { in: emails } },
     select: { email: true, patientId: true, practitionerId: true },
   });
-  const idOf: IdOf = (email) => {
+  return (email) => {
     const user = users.find((u) => u.email === email);
     const id = user?.practitionerId ?? user?.patientId;
     if (!id) throw new Error(`${email} has no Patient or Practitioner`);
     return id;
   };
+}
 
+/**
+ * Creates the appointments and visits, unless the seeded doctors already have
+ * any: then someone has been using the database, and we leave it alone.
+ */
+async function seedVisits(idOf: IdOf): Promise<void> {
   const ofOurDoctors = {
     practitionerId: { in: PRACTITIONERS.map(({ email }) => idOf(email)) },
   };
@@ -122,9 +134,64 @@ async function seedVisits(): Promise<void> {
   console.log(`Visits: ${VISITS.length} created.`);
 }
 
+/**
+ * Adds prescriptions and results to the seeded visits. Looks at each visit on
+ * its own, so it also works for a database that was seeded before these
+ * existed. A visit that already has some is left alone.
+ */
+async function seedRecords(idOf: IdOf): Promise<void> {
+  const now = new Date();
+  let filled = 0;
+
+  for (const records of RECORDS) {
+    const patientId = idOf(records.patient);
+    const practitionerId = idOf(records.doctor);
+    // The oldest finished visit of these two. Always the same one, so a
+    // second run finds the records of the first.
+    const encounter = await prisma.encounter.findFirst({
+      where: { patientId, practitionerId, status: 'finished' },
+      orderBy: { periodStart: 'asc' },
+      include: {
+        _count: { select: { medicationRequests: true, observations: true } },
+      },
+    });
+    if (!encounter?.periodStart) continue;
+    const { medicationRequests, observations } = encounter._count;
+    if (medicationRequests + observations > 0) continue;
+
+    const visit: SavedVisit = {
+      encounterId: encounter.id,
+      patientId,
+      practitionerId,
+      start: encounter.periodStart,
+    };
+    // One transaction per visit: it gets all of its records or none.
+    await prisma.$transaction(async (tx) => {
+      for (const prescription of records.prescriptions) {
+        await tx.medicationRequest.create({
+          data: toMedicationRequestData(
+            seedPrescription(prescription, visit, now),
+          ),
+        });
+      }
+      for (const result of records.results) {
+        await tx.observation.create({
+          data: toObservationData(seedResult(result, visit)),
+        });
+      }
+    });
+    filled++;
+  }
+  console.log(
+    `Prescriptions and results: added to ${filled} visits, ${RECORDS.length - filled} skipped.`,
+  );
+}
+
 try {
   await seedUsers();
-  await seedVisits();
+  const idOf = await readIds();
+  await seedVisits(idOf);
+  await seedRecords(idOf);
 } finally {
   // Close the connection, also after an error.
   await prisma.$disconnect();

@@ -8,7 +8,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Roles } from '../auth/roles.decorator.js';
-import { TIME_ZONE, type TimeRange, slotsQuerySchema } from './slots.js';
+import { TIME_ZONE } from '../common/dhaka-time.js';
+import { type TimeRange, slotsQuerySchema } from './slots.js';
 import { SlotsService } from './slots.service.js';
 
 export interface SlotsResponse {

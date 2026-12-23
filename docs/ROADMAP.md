@@ -104,4 +104,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 4** (Prescriptions, Results and Reminders): MedicationRequest module done (Lessons 40–43); Observation module done (Lessons 44–47); next step: seed data, then dose reminders. Phase 3 is done.
+**Phase 4** (Prescriptions, Results and Reminders): MedicationRequest module done (Lessons 40–43); Observation module done (Lessons 44–47); seed data and dose-time calculation written (Lessons 48–49); next step: DoseReminder table and generation. Phase 3 is done.

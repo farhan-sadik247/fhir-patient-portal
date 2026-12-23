@@ -2,11 +2,8 @@ import type {
   Appointment as FhirAppointment,
   Encounter as FhirEncounter,
 } from '@medplum/fhirtypes';
-import {
-  type TimeRange,
-  dayInDhaka,
-  slotsOfDay,
-} from '../../src/slots/slots.js';
+import { DAY_MS, dayInDhaka } from '../../src/common/dhaka-time.js';
+import { type TimeRange, slotsOfDay } from '../../src/slots/slots.js';
 
 /**
  * Fake appointments and visits. Days are relative to the day the seed runs,
@@ -27,13 +24,13 @@ export interface SeedVisit {
 /** Looks up a database id by email. */
 export type IdOf = (email: string) => string;
 
-const NUSRAT = 'dr.nusrat.karim@portal.test';
-const TANVIR = 'dr.tanvir.ahmed@portal.test';
-const FARZANA = 'dr.farzana.islam@portal.test';
-const RAHIM = 'rahim.hossain@portal.test';
+export const NUSRAT = 'dr.nusrat.karim@portal.test';
+export const TANVIR = 'dr.tanvir.ahmed@portal.test';
+export const FARZANA = 'dr.farzana.islam@portal.test';
+export const RAHIM = 'rahim.hossain@portal.test';
 const AYESHA = 'ayesha.rahman@portal.test';
-const KAMAL = 'kamal.hossain@portal.test';
-const MITU = 'mitu.begum@portal.test';
+export const KAMAL = 'kamal.hossain@portal.test';
+export const MITU = 'mitu.begum@portal.test';
 const TANIA = 'tania.sultana@portal.test';
 const RAFIQ = 'rafiq.miah@portal.test';
 
@@ -59,7 +56,7 @@ export const tookPlace = ({ kind }: SeedVisit): boolean =>
 
 /** The time of a visit, given the moment the seed runs. */
 export function timeOf(visit: SeedVisit, now: Date): TimeRange {
-  const day = new Date(now.getTime() + visit.day * 24 * 60 * 60_000);
+  const day = new Date(now.getTime() + visit.day * DAY_MS);
   return slotsOfDay(dayInDhaka(day))[visit.slot];
 }
 

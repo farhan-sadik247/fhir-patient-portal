@@ -102,6 +102,8 @@ Use this to revise before interviews.
 | 2026-12-23 | FHIR choice type `value[x]`, `component`, LOINC codes | | `apps/api/src/fhir/observation/observation.schema.ts` | Union type |
 | 2026-12-23 | Shared checks as plain functions; comparing two optional ids (`null === null`) | | `apps/api/src/fhir/common/write-checks.ts` | Helper in `utils/` |
 | 2026-12-23 | Token search (`system\|code`); table-driven tests with `it.each` | | `apps/api/src/fhir/observation/observation-search.ts` | `it.each` in Jest |
+| 2026-12-23 | Idempotent seeding per visit, relation `_count`, discriminated union | | `apps/api/prisma/seed.ts`, `prisma/seed/seed-records.ts` | `type` field of a Redux action |
+| 2026-12-23 | Schedule → moments: count days in local time, convert to UTC last; a limit on input that creates work | | `apps/api/src/reminders/dose-times.ts` | Pure pipe |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |
