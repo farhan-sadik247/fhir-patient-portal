@@ -6,6 +6,7 @@ import { toEncounterData } from './../src/fhir/encounter/encounter.mapper.js';
 import { toPatientData } from './../src/fhir/patient/patient.mapper.js';
 import { toPractitionerData } from './../src/fhir/practitioner/practitioner.mapper.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
+import { RemindersService } from './../src/reminders/reminders.service.js';
 import { loginAs } from './auth-helper.js';
 
 const FHIR_JSON = 'application/fhir+json; charset=utf-8';
@@ -219,6 +220,28 @@ describe('MedicationRequests (e2e)', () => {
     await put(asRahim, id, stop).expect(403);
     await put(asNusrat, id, { ...stop, id: UNKNOWN_ID }).expect(400);
     await put(asAdmin, id, stop).expect(200);
+  });
+
+  it('reminders: made with the prescription, sent once, gone when stopped', async () => {
+    const { body } = await prescribe(asNusrat, prescription(rahim, nusrat));
+    const id = body.id as string;
+    const count = (where = {}) =>
+      prisma.doseReminder.count({
+        where: { medicationRequestId: id, ...where },
+      });
+    // Twice a day for 7 days.
+    expect(await count({ sentAt: null })).toBe(14);
+
+    // 08:05 in Dhaka on the first day. In 2035, so only our own rows are due.
+    const reminders = app.get(RemindersService);
+    const now = new Date('2035-03-05T02:05:00Z');
+    expect(await reminders.sendDue(now)).toBe(1);
+    expect(await reminders.sendDue(now)).toBe(0);
+
+    await put(asNusrat, id, { ...body, status: 'stopped' }).expect(200);
+    // Only the sent one is left, as a record.
+    expect(await count()).toBe(1);
+    expect(await count({ sentAt: now })).toBe(1);
   });
 
   describe('GET /fhir/MedicationRequest?search', () => {

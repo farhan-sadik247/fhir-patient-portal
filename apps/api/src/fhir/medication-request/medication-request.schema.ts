@@ -112,7 +112,9 @@ export const medicationRequestSchema = z.looseObject({
   authoredOn: fhirInstant,
   dosageInstruction: z
     .array(dosage)
-    .min(1, { error: 'needs at least one instruction' }),
+    .min(1, { error: 'needs at least one instruction' })
+    // Each one can make reminders, so this needs a limit too.
+    .max(5, { error: 'at most 5 instructions' }),
 });
 
 /** What the schema lets through. */

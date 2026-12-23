@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-23
 **Current phase:** Phase 4 (Prescriptions, Results and Reminders). Phase 3 is done.
-**Next step:** run the checks for Lessons 48–49 (section 3), then Lessons 50–51, dose reminders (section 4)
+**Next step:** run the checks for Lessons 50–52 (section 3), then the BullMQ queue (section 4)
 **Lesson links:** `docs/lessons/` is private (git-ignored since 2026-12-23), so links to it only work on Farhan's computer.
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
@@ -85,10 +85,13 @@ End of day: `docker compose down` (keeps your data).
 | `PUT` (requester or admin, no reactivating) and search (`_id`, `patient`, `requester`, `status`), newest first. Lessons 42–43 add 30 unit + 10 e2e tests. **MedicationRequest module done** | ✅ committed | [43 Change and search](docs/lessons/43-change-and-search-prescriptions.md) |
 | `Observation` model + migration `20261223155631_add_observation`: patient required; `code` (LOINC), `performerId`, `encounterId` optional; index `[patientId, code, effectiveDate]` | ✅ committed | [44 Observation table](docs/lessons/44-observation-table.md) |
 | Observation schema + mapper (`src/fhir/observation/`, `loinc.ts`): exactly one result form, blood pressure needs both parts; no routes yet. 36 unit tests | ✅ committed | [45 Schema and mapper](docs/lessons/45-observation-schema-and-mapper.md) |
-| `POST /fhir/Observation` and `GET /:id`; `assertOwnPatient()` and `assertEncounterOfPatient()` shared in `fhir/common/write-checks.ts` | ⏳ not committed yet | [46 Record and read](docs/lessons/46-record-and-read-results.md) |
-| `PUT` (performer or admin, no step back in status) and search (`_id`, `patient`, `category`, `code`, `date`, `status`). Lessons 46–47 add 38 unit + 10 e2e tests. **Observation module done** | ⏳ not committed yet | [47 Correct and search](docs/lessons/47-correct-and-search-results.md) |
-| `npm run seed` adds prescriptions and results to the seeded visits, checked per visit (`prisma/seed/seed-records.ts`) | ⏳ not checked or committed yet | [48 Seed records](docs/lessons/48-seed-prescriptions-and-results.md) |
-| `momentsOf()` and `upcomingDoses()` in `src/reminders/dose-times.ts` (pure, no table yet); time helpers moved to `src/common/dhaka-time.ts`; schedules limited to 366 days and 24 times a day | ⏳ not checked or committed yet | [49 Dose times](docs/lessons/49-dose-times.md) |
+| `POST /fhir/Observation` and `GET /:id`; `assertOwnPatient()` and `assertEncounterOfPatient()` shared in `fhir/common/write-checks.ts` | ✅ committed | [46 Record and read](docs/lessons/46-record-and-read-results.md) |
+| `PUT` (performer or admin, no step back in status) and search (`_id`, `patient`, `category`, `code`, `date`, `status`). Lessons 46–47 add 38 unit + 10 e2e tests. **Observation module done** | ✅ committed | [47 Correct and search](docs/lessons/47-correct-and-search-results.md) |
+| `npm run seed` adds prescriptions and results to the seeded visits, checked per visit (`prisma/seed/seed-records.ts`) | ✅ committed | [48 Seed records](docs/lessons/48-seed-prescriptions-and-results.md) |
+| `momentsOf()` and `upcomingDoses()` in `src/reminders/dose-times.ts` (pure, no table yet); time helpers moved to `src/common/dhaka-time.ts`; schedules limited to 366 days and 24 times a day | ✅ committed | [49 Dose times](docs/lessons/49-dose-times.md) |
+| `DoseReminder` model: `dueAt`, `sentAt`, Cascade with the prescription, unique per moment. Migration `add_dose_reminder` is made by Farhan | ⏳ not checked or committed yet | [50 Reminder table](docs/lessons/50-dose-reminder-table.md) |
+| `RemindersService.replaceFor()` in the same transaction as `POST`/`PUT` of a prescription; the seed adds reminders too | ⏳ not checked or committed yet | [51 Create reminders](docs/lessons/51-create-dose-reminders.md) |
+| `ReminderCron` every 5 minutes → `sendDue(now)`: claims, then logs; never more than 1 hour late; off when `NODE_ENV=test` | ⏳ not checked or committed yet | [52 Cron job](docs/lessons/52-cron-job.md) |
 
 ## 3. What's NOT done yet
 
@@ -96,7 +99,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lessons 48 and 49 are written but NOT checked yet**: Farhan runs the commands himself (since 2026-12-23). To run in `apps/api`: `npm run format`, `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build`, `npm run seed`. Then commit, and tick "Tests for dose-time calculation" in the roadmap. Last full pass was after Lesson 47: unit 588/588, e2e 164/164. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The `MedicationRequest` and `Observation` tables get 6 and 8 rows from the next `npm run seed`.
+**Lessons 50 to 52 are written but NOT checked yet** (49 and earlier are committed): Farhan runs the commands himself (since 2026-12-23). To run in `apps/api`: `npx npm@11 install @nestjs/schedule`, `npx prisma migrate dev --name add_dose_reminder`, `npx prisma generate`, `npm run format`, `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build`, `npm run seed`. Expected: unit 627, e2e 165. Then commit, and tick "DoseReminder generation" and "Cron" in the roadmap. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The `MedicationRequest` and `Observation` tables get 6 and 8 rows from the next `npm run seed`.
 
 ### Access to patients
 
@@ -126,13 +129,13 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 ---
 
-## 4. Next step in detail: Lessons 50–51, dose reminders
+## 4. Next step in detail: Lessons 53–55, queue and appointment reminders
 
-Farhan wants **two parts per session, built in one go**, and **runs all commands himself**.
+Farhan wants **two or three parts per session, built in one go**, and **runs all commands himself**.
 
-- Lesson 50: `DoseReminder` table (`medicationRequestId`, `dueAt`, `sentAt`), migration.
-- Lesson 51: write the reminders when a prescription is created or updated, in the same transaction: delete the unsent ones, add `upcomingDoses()`.
-- Then: cron (`@nestjs/schedule`), BullMQ queue and processor, appointment reminders.
+- Lesson 53: BullMQ `reminders` queue on Redis (`@nestjs/bullmq`, `bullmq`). `sendDue()` adds jobs instead of logging.
+- Lesson 54: the processor that sends (still a log line), with retries. Think again about the claim: when is `sentAt` set?
+- Lesson 55: appointment reminders, 24 h and 1 h before the start. Then Phase 4 is done.
 - The patient confirming a `preliminary` result belongs to the uploads in Phase 5.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
@@ -143,6 +146,7 @@ Farhan wants **two parts per session, built in one go**, and **runs all commands
 
 | Decision | Where recorded |
 |---|---|
+| Reminders: claimed **before** sending (a lost one is better than a double dose), never sent more than 1 hour late, no names or medicines in logs, cron off in tests (shared database) | [Lesson 52](docs/lessons/52-cron-job.md) |
 | Results: `final` can be corrected or cancelled but not go back to `preliminary`; `cancelled` is the end; only the performer (or an admin) changes one | [Lesson 47](docs/lessons/47-correct-and-search-results.md) |
 | `Observation.performerId` (who recorded it) was added to the plan, optional because uploads have none; `code` is optional too (tests without LOINC) | [Lesson 44](docs/lessons/44-observation-table.md) |
 | Doctors see **all** prescriptions of their own patients, also other doctors'; only the requester (or an admin) changes one (403 if you can see it, 404 if not); an ended one never becomes `active` again | [Lesson 42](docs/lessons/42-prescribe-and-read.md), [43](docs/lessons/43-change-and-search-prescriptions.md) |

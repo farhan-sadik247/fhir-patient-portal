@@ -147,7 +147,7 @@ model MedicationRequest {
   encounterId String?    @db.Uuid
   encounter   Encounter? @relation(fields: [encounterId], references: [id], onDelete: Restrict)
 
-  doses DoseReminder[] // added with the reminders
+  doses DoseReminder[]
 
   // "This person's prescriptions, newest first."
   @@index([patientId, authoredOn])
@@ -188,14 +188,16 @@ model Observation {
 // ---------- Non-FHIR support tables ----------
 
 model DoseReminder {
-  id                  String    @id @default(uuid())
-  medicationRequestId String
-  dueAt               DateTime
-  sentAt              DateTime?
+  id     String    @id @default(uuid()) @db.Uuid
+  dueAt  DateTime // UTC
+  sentAt DateTime? // empty = not sent yet
 
-  medicationRequest MedicationRequest @relation(fields: [medicationRequestId], references: [id])
+  // Cascade: a reminder means nothing without its prescription.
+  medicationRequestId String            @db.Uuid
+  medicationRequest   MedicationRequest @relation(fields: [medicationRequestId], references: [id], onDelete: Cascade)
 
-  @@index([dueAt, sentAt])
+  @@unique([medicationRequestId, dueAt])
+  @@index([sentAt, dueAt])
 }
 
 enum UploadStatus {

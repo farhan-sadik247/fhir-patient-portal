@@ -14,11 +14,15 @@ import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { toAppointmentData } from '../src/fhir/appointment/appointment.mapper.js';
 import { toEncounterData } from '../src/fhir/encounter/encounter.mapper.js';
-import { toMedicationRequestData } from '../src/fhir/medication-request/medication-request.mapper.js';
+import {
+  toFhirMedicationRequest,
+  toMedicationRequestData,
+} from '../src/fhir/medication-request/medication-request.mapper.js';
 import { toObservationData } from '../src/fhir/observation/observation.mapper.js';
 import { toPatientData } from '../src/fhir/patient/patient.mapper.js';
 import { toPractitionerData } from '../src/fhir/practitioner/practitioner.mapper.js';
 import { type Prisma, PrismaClient } from '../src/generated/prisma/client.js';
+import { upcomingDoses } from '../src/reminders/dose-times.js';
 import { hashPassword } from '../src/users/password.js';
 import { ADMIN_EMAIL, PATIENTS, PRACTITIONERS } from './seed/seed-data.js';
 import { readSeedEnv } from './seed/seed-env.js';
@@ -187,11 +191,36 @@ async function seedRecords(idOf: IdOf): Promise<void> {
   );
 }
 
+/**
+ * Adds the dose reminders. The API does this when it saves a prescription, but
+ * the seed writes the rows itself. Only for active ones without any reminder.
+ */
+async function seedReminders(idOf: IdOf): Promise<void> {
+  const now = new Date();
+  const rows = await prisma.medicationRequest.findMany({
+    where: {
+      requesterId: { in: PRACTITIONERS.map(({ email }) => idOf(email)) },
+      status: 'active',
+      doses: { none: {} },
+    },
+  });
+  // Empty for "when needed", and for a course that is already over.
+  const reminders = rows.flatMap((row) =>
+    upcomingDoses(toFhirMedicationRequest(row), now).map((dueAt) => ({
+      medicationRequestId: row.id,
+      dueAt,
+    })),
+  );
+  const { count } = await prisma.doseReminder.createMany({ data: reminders });
+  console.log(`Dose reminders: ${count} created.`);
+}
+
 try {
   await seedUsers();
   const idOf = await readIds();
   await seedVisits(idOf);
   await seedRecords(idOf);
+  await seedReminders(idOf);
 } finally {
   // Close the connection, also after an error.
   await prisma.$disconnect();

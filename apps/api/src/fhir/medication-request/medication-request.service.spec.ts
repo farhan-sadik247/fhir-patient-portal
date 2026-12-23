@@ -8,6 +8,7 @@ import type { MedicationRequest as FhirMedicationRequest } from '@medplum/fhirty
 import type { AuthUser } from '../../auth/auth-user.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
+import type { RemindersService } from '../../reminders/reminders.service.js';
 import { patientsVisibleTo } from '../patient/patient-where.js';
 import { toMedicationRequestData } from './medication-request.mapper.js';
 import { parseMedicationRequestSearch } from './medication-request-search.js';
@@ -74,12 +75,18 @@ describe('MedicationRequestService', () => {
     encounter: { findFirst: vi.fn() },
     $transaction: vi.fn(),
   };
+  const reminders = { replaceFor: vi.fn() };
   const service = new MedicationRequestService(
     prisma as unknown as PrismaService,
+    reminders as unknown as RemindersService,
   );
 
   beforeEach(() => {
     vi.resetAllMocks();
+    // Runs the callback with the same fake as `tx`.
+    prisma.$transaction.mockImplementation(
+      (work: (tx: unknown) => Promise<unknown>) => work(prisma),
+    );
     prisma.medicationRequest.create.mockResolvedValue(row);
     prisma.medicationRequest.findFirst.mockResolvedValue(row);
     prisma.medicationRequest.update.mockResolvedValue(row);
@@ -164,6 +171,17 @@ describe('MedicationRequestService', () => {
       prisma.medicationRequest.create.mockRejectedValue(error);
       await expect(service.create(active, ADMIN)).rejects.toBe(error);
     });
+  });
+
+  it('create and update renew the reminders in the same transaction', async () => {
+    await service.create(active, DOCTOR);
+    await service.update(ID, stopped, DOCTOR);
+    // `prisma` is the `tx` here: see beforeEach.
+    expect(reminders.replaceFor.mock.calls).toEqual([
+      [ID, active, prisma],
+      [ID, stopped, prisma],
+    ]);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
   });
 
   describe('findById', () => {

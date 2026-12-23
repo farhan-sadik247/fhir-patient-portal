@@ -184,7 +184,7 @@ When an Encounter linked to an Appointment is `finished`, set the Appointment to
 }
 ```
 `status` values used: `active | completed | stopped | cancelled`.
-Reminders use `timing.repeat.timeOfDay` and `boundsPeriod`. `timing` is optional ("when needed" = no reminders). If present, `repeat` needs exactly `frequency` (at most 24), `period`, `periodUnit: "d"`, `timeOfDay` (as many as `frequency`, Dhaka time) and `boundsPeriod` (whole days, both included, at most 366 days); any other `repeat` field is a 400. Medicine is free text (`medicationCodeableConcept.text`) for now. No drug database.
+Reminders use `timing.repeat.timeOfDay` and `boundsPeriod`. `timing` is optional ("when needed" = no reminders). If present, `repeat` needs exactly `frequency` (at most 24), `period`, `periodUnit: "d"`, `timeOfDay` (as many as `frequency`, Dhaka time) and `boundsPeriod` (whole days, both included, at most 366 days); any other `repeat` field is a 400. At most 5 instructions per prescription. Medicine is free text (`medicationCodeableConcept.text`) for now. No drug database.
 
 **Search params:** `_id`, `patient`, `status`, `requester`.
 

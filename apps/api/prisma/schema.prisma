@@ -177,6 +177,9 @@ model MedicationRequest {
   encounterId String?    @db.Uuid
   encounter   Encounter? @relation(fields: [encounterId], references: [id], onDelete: Restrict)
 
+  // When the patient is reminded to take it.
+  doses DoseReminder[]
+
   // "This person's prescriptions, newest first."
   @@index([patientId, authoredOn])
   @@index([requesterId, authoredOn])
@@ -210,6 +213,25 @@ model Observation {
   // For a chart: "this patient's fasting sugar over time". Fixed values first
   // (patient, code), the one we sort by last.
   @@index([patientId, code, effectiveDate])
+}
+
+// ─── Reminders ───────────────────────────────────────────────────────────────
+
+// Not FHIR: one row per dose, calculated from the prescription (dose-times.ts).
+model DoseReminder {
+  id     String    @id @default(uuid()) @db.Uuid
+  dueAt  DateTime // UTC
+  sentAt DateTime? // empty = not sent yet
+
+  // Cascade, not Restrict: a reminder is no medical record, and means nothing
+  // without its prescription.
+  medicationRequestId String            @db.Uuid
+  medicationRequest   MedicationRequest @relation(fields: [medicationRequestId], references: [id], onDelete: Cascade)
+
+  // One prescription never has two reminders for the same moment.
+  @@unique([medicationRequestId, dueAt])
+  // For the cron job: "not sent, and due by now".
+  @@index([sentAt, dueAt])
 }
 
 // ─── Accounts ────────────────────────────────────────────────────────────────

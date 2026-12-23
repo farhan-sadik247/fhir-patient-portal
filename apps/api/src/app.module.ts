@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { json } from 'express';
 import { AdminModule } from './admin/admin.module.js';
 import { AppController } from './app.controller.js';
@@ -20,6 +21,7 @@ import { AppointmentModule } from './fhir/appointment/appointment.module.js';
 import { EncounterModule } from './fhir/encounter/encounter.module.js';
 import { MedicationRequestModule } from './fhir/medication-request/medication-request.module.js';
 import { ObservationModule } from './fhir/observation/observation.module.js';
+import { RemindersModule } from './reminders/reminders.module.js';
 import { SlotsModule } from './slots/slots.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
@@ -38,6 +40,10 @@ import {
       isGlobal: true,
       validate: validateEnv,
     }),
+    // Starts every @Cron method together with the app. Not in tests (Vitest
+    // sets NODE_ENV to "test"): the e2e tests use the development database,
+    // and would mark your own reminders as sent.
+    ScheduleModule.forRoot({ cronJobs: process.env.NODE_ENV !== 'test' }),
     // Global: provides PrismaService to every module.
     PrismaModule,
     // GET /api/health
@@ -54,6 +60,8 @@ import {
     MedicationRequestModule,
     // /fhir/Observation
     ObservationModule,
+    // Dose reminders: no routes, a cron job
+    RemindersModule,
     // /api/practitioners/:id/slots
     SlotsModule,
     // /api/auth/register, /api/auth/login, /api/auth/me

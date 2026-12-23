@@ -12,6 +12,7 @@ import type {
   Prisma,
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { RemindersService } from '../../reminders/reminders.service.js';
 import {
   foreignKeyViolation,
   isRecordNotFound,
@@ -46,11 +47,14 @@ const SEARCH_ORDER: Prisma.MedicationRequestOrderByWithRelationInput[] = [
 /** Business logic for the FHIR MedicationRequest resource (prescriptions). */
 @Injectable()
 export class MedicationRequestService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly remindersService: RemindersService,
+  ) {}
 
   /**
-   * Writes a prescription. Practitioners write their own, for their own
-   * patients; admins any. 403 not yours, 400 not active, an unknown person or
+   * Writes a prescription and its dose reminders. Practitioners write their
+   * own, for their own patients; admins any. 403 not yours, 400 not active, an unknown person or
    * an encounter of another patient.
    */
   async create(
@@ -72,9 +76,13 @@ export class MedicationRequestService {
     );
 
     try {
-      return toFhirMedicationRequest(
-        await this.prisma.medicationRequest.create({ data }),
-      );
+      // All or nothing: no prescription without its reminders.
+      const row = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.medicationRequest.create({ data });
+        await this.remindersService.replaceFor(created.id, request, tx);
+        return created;
+      });
+      return toFhirMedicationRequest(row);
     } catch (error) {
       throw translateWriteError(error, data);
     }
@@ -126,10 +134,15 @@ export class MedicationRequestService {
     );
 
     try {
-      const row = await this.prisma.medicationRequest.update({
-        // Only if nobody changed it since we read it (see Appointment).
-        where: { id, versionId: current.versionId },
-        data: { ...data, versionId: { increment: 1 } },
+      const row = await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.medicationRequest.update({
+          // Only if nobody changed it since we read it (see Appointment).
+          where: { id, versionId: current.versionId },
+          data: { ...data, versionId: { increment: 1 } },
+        });
+        // New times, or none if it was stopped.
+        await this.remindersService.replaceFor(id, request, tx);
+        return updated;
       });
       return toFhirMedicationRequest(row);
     } catch (error) {

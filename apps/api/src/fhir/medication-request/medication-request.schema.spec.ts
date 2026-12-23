@@ -82,6 +82,11 @@ describe('medicationRequestSchema', () => {
     ['authoredOn without a time', { authoredOn: '2026-12-23' }, 'authoredOn'],
     ['no instructions', { dosageInstruction: [] }, 'dosageInstruction'],
     [
+      '6 instructions',
+      { dosageInstruction: Array(6).fill({ text: 'x' }) },
+      'dosageInstruction',
+    ],
+    [
       'an instruction without a text',
       { dosageInstruction: [{ timing: { repeat } }] },
       'dosageInstruction.0.text',

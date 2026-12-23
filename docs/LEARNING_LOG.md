@@ -104,6 +104,8 @@ Use this to revise before interviews.
 | 2026-12-23 | Token search (`system\|code`); table-driven tests with `it.each` | | `apps/api/src/fhir/observation/observation-search.ts` | `it.each` in Jest |
 | 2026-12-23 | Idempotent seeding per visit, relation `_count`, discriminated union | | `apps/api/prisma/seed.ts`, `prisma/seed/seed-records.ts` | `type` field of a Redux action |
 | 2026-12-23 | Schedule → moments: count days in local time, convert to UTC last; a limit on input that creates work | | `apps/api/src/reminders/dose-times.ts` | Pure pipe |
+| 2026-12-23 | `onDelete: Cascade` for derived data; delete and rebuild in one transaction | | `apps/api/src/reminders/reminders.service.ts` | Replacing an array in state |
+| 2026-12-23 | Cron job (`@nestjs/schedule`, `@Cron`); claim before sending | | `apps/api/src/reminders/reminder.cron.ts` | `setInterval`, disabling a button on click |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |
