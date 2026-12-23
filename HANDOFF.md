@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-23
 **Current phase:** Phase 4 (Prescriptions, Results and Reminders). Phase 3 is done.
-**Next step:** run the checks for Lessons 53–55 (section 3), then Phase 5 (section 4)
+**Next step:** Phase 5, Lesson 56 (section 4). Phase 4 is done
 **Lesson links:** `docs/lessons/` is private (git-ignored since 2026-12-23), so links to it only work on Farhan's computer.
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
@@ -92,9 +92,9 @@ End of day: `docker compose down` (keeps your data).
 | `DoseReminder` model: `dueAt`, `sentAt`, Cascade with the prescription, unique per moment. Migration `add_dose_reminder` is made by Farhan | ✅ committed | [50 Reminder table](docs/lessons/50-dose-reminder-table.md) |
 | `RemindersService.replaceFor()` in the same transaction as `POST`/`PUT` of a prescription; the seed adds reminders too | ✅ committed | [51 Create reminders](docs/lessons/51-create-dose-reminders.md) |
 | `ReminderCron` every 5 minutes → `sendDue(now)`: claims, then logs; never more than 1 hour late; off when `NODE_ENV=test` | ✅ committed | [52 Cron job](docs/lessons/52-cron-job.md) |
-| BullMQ `reminders` queue; the cron job calls `queueDue()` of both reminder services; job ids prevent duplicates; tests use Redis prefix `test`, the app `portal` | ⏳ not checked or committed yet | [53 Queue](docs/lessons/53-queue.md) |
-| `ReminderProcessor` → `send()`: claim, `Notifier` (log line), claim given back on failure; 3 attempts; worker off in tests | ⏳ not checked or committed yet | [54 Processor](docs/lessons/54-processor-and-retries.md) |
-| Appointment reminders 24 h and 1 h before: `AppointmentReminder` holds only sent ones; index `[status, start]`. Migration `add_appointment_reminder` is made by Farhan. **Last part of Phase 4** | ⏳ not checked or committed yet | [55 Appointment reminders](docs/lessons/55-appointment-reminders.md) |
+| BullMQ `reminders` queue; the cron job calls `queueDue()` of both reminder services; job ids prevent duplicates; tests use Redis prefix `test`, the app `portal` | ✅ committed | [53 Queue](docs/lessons/53-queue.md) |
+| `ReminderProcessor` → `send()`: claim, `Notifier` (log line), claim given back on failure; 3 attempts; worker off in tests | ✅ committed | [54 Processor](docs/lessons/54-processor-and-retries.md) |
+| Appointment reminders 24 h and 1 h before: `AppointmentReminder` holds only sent ones; index `[status, start]`. Migration `add_appointment_reminder` is made by Farhan. **Last part of Phase 4** | ✅ committed | [55 Appointment reminders](docs/lessons/55-appointment-reminders.md) |
 
 ## 3. What's NOT done yet
 
@@ -102,7 +102,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lessons 53 to 55 are written but NOT checked yet** (52 and earlier are committed): Farhan runs the commands (since 2026-12-23). To run in `apps/api`: `npx npm@11 install @nestjs/bullmq bullmq ioredis`, `npx prisma migrate dev --name add_appointment_reminder`, `npx prisma generate`, `npm run format`, `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run test:e2e` (now needs Redis too), `npm run build`. Then commit, and tick "BullMQ queue + processor" and "Appointment reminders" in the roadmap. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The `MedicationRequest` and `Observation` tables get 6 and 8 rows from the next `npm run seed`.
+**Everything up to Lesson 55 is committed; Phase 4 is done.** Farhan runs the commands (since 2026-12-23) and committed 53–55 without reporting test results, so run `npm test` and `npm run test:e2e` once before building on it. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The `MedicationRequest` and `Observation` tables get 6 and 8 rows from the next `npm run seed`.
 
 ### Access to patients
 

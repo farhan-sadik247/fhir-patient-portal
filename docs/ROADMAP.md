@@ -72,8 +72,8 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 - [x] Observation module (lab + vital signs, BP with components)
 - [x] DoseReminder generation when a prescription is created/updated
 - [x] Cron: every 5 min, queue due reminders
-- [ ] BullMQ `reminders` queue + processor (log/email first)
-- [ ] Appointment reminders (24h and 1h before)
+- [x] BullMQ `reminders` queue + processor (log/email first)
+- [x] Appointment reminders (24h and 1h before)
 - [x] Tests for dose-time calculation
 
 ## Phase 5: FastAPI service (week 7–8)
@@ -104,4 +104,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 4** (Prescriptions, Results and Reminders): MedicationRequest module done (Lessons 40–43); Observation module done (Lessons 44–47); seed data and dose times done (Lessons 48–49); dose reminders and cron job done (Lessons 50–52); BullMQ queue, processor and appointment reminders written, checks to run (Lessons 53–55), then Phase 4 is done; next step: Phase 5. Phase 3 is done.
+**Phase 5** (FastAPI service): not started; next step: `services/insights` skeleton with `/health` and an API key (Lesson 56). Phase 4 is done (Lessons 40–55).
