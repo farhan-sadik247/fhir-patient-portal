@@ -2,7 +2,8 @@
 
 **Last session:** 2026-12-23
 **Current phase:** Phase 4 (Prescriptions, Results and Reminders). Phase 3 is done.
-**Next step:** Lessons 44–45, Observation (see section 4)
+**Next step:** Lessons 46–47, Observation endpoints (see section 4)
+**Lesson links:** `docs/lessons/` is private (git-ignored since 2026-12-23), so links to it only work on Farhan's computer.
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -80,8 +81,10 @@ End of day: `docker compose down` (keeps your data).
 | `npm run seed` also creates 9 appointments and 4 visits (one a walk-in), dates relative to today; skipped if the seeded doctors have any. 13 unit tests. **Phase 3 done** | ✅ committed | [39 Seed visits](docs/lessons/39-seed-appointments-and-visits.md) |
 | `MedicationRequest` model + migration `20261223153252_add_medication_request`: links to Patient and Practitioner (`requesterId`), optional `encounterId` (one visit, many prescriptions); no module yet | ✅ committed | [40 Prescription table](docs/lessons/40-medication-request-table.md) |
 | MedicationRequest schema + mapper (`src/fhir/medication-request/`), strict `timing.repeat`; `referenceTo` shared in `datatypes.schema.ts`; no routes yet. 34 unit tests | ✅ committed | [41 Schema and mapper](docs/lessons/41-medication-request-schema-and-mapper.md) |
-| `POST /fhir/MedicationRequest` and `GET /:id`; `prescriptionsVisibleTo()` built on `patientsVisibleTo()` | ⏳ not committed yet | [42 Prescribe and read](docs/lessons/42-prescribe-and-read.md) |
-| `PUT` (requester or admin, no reactivating) and search (`_id`, `patient`, `requester`, `status`), newest first. Lessons 42–43 add 30 unit + 10 e2e tests. **MedicationRequest module done** | ⏳ not committed yet | [43 Change and search](docs/lessons/43-change-and-search-prescriptions.md) |
+| `POST /fhir/MedicationRequest` and `GET /:id`; `prescriptionsVisibleTo()` built on `patientsVisibleTo()` | ✅ committed | [42 Prescribe and read](docs/lessons/42-prescribe-and-read.md) |
+| `PUT` (requester or admin, no reactivating) and search (`_id`, `patient`, `requester`, `status`), newest first. Lessons 42–43 add 30 unit + 10 e2e tests. **MedicationRequest module done** | ✅ committed | [43 Change and search](docs/lessons/43-change-and-search-prescriptions.md) |
+| `Observation` model + migration `20261223155631_add_observation`: patient required; `code` (LOINC), `performerId`, `encounterId` optional; index `[patientId, code, effectiveDate]` | ⏳ not committed yet | [44 Observation table](docs/lessons/44-observation-table.md) |
+| Observation schema + mapper (`src/fhir/observation/`, `loinc.ts`): exactly one result form, blood pressure needs both parts; no routes yet. 36 unit tests | ⏳ not committed yet | [45 Schema and mapper](docs/lessons/45-observation-schema-and-mapper.md) |
 
 ## 3. What's NOT done yet
 
@@ -89,7 +92,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lessons 42 and 43 are not committed yet** (41 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 514/514, e2e 154/154, build. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The new `MedicationRequest` table is empty.
+**Lessons 44 and 45 are not committed yet** (43 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 550/550, e2e 154/154, build. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The `MedicationRequest` and `Observation` tables are empty.
 
 ### Access to patients
 
@@ -119,14 +122,15 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 ---
 
-## 4. Next step in detail: Lessons 44–45, Observation (lab results and vital signs)
+## 4. Next step in detail: Lessons 46–47, Observation endpoints
 
-The MedicationRequest module is done. Farhan wants **two parts per session, built in one go** (2026-12-23: "going too slow").
+Table, schema and mapper exist (Lessons 44–45). Farhan wants **two parts per session, built in one go**.
 
-- Lesson 44: table + migration. Lesson 45: schema + mapper. Then create/read and update/search.
-- Shape: section 6 of `docs/FHIR_GUIDE.md`. New: LOINC codes, and blood pressure as one Observation with two `component`s.
-- Access: like prescriptions, follow the patient (`{ patient: patientsVisibleTo(user) }`).
-- The seed has no prescriptions yet; add them together with observations.
+- Lesson 46: `POST` and `GET /:id`. Lesson 47: `PUT` and search (`_id`, `patient`, `category`, `code`, `date`, `status`). Follow `medication-request/`.
+- See: like prescriptions, follow the patient (`{ patient: patientsVisibleTo(user) }`), plus what you recorded (`performerId`).
+- Write: a practitioner must be the `performer`, for their own patients. The encounter must be of the same patient.
+- The patient confirming a `preliminary` result (API_SPEC) belongs to the uploads in Phase 5.
+- Then add prescriptions and observations to the seed.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - A patient can book two doctors at the same time.
@@ -136,6 +140,7 @@ The MedicationRequest module is done. Farhan wants **two parts per session, buil
 
 | Decision | Where recorded |
 |---|---|
+| `Observation.performerId` (who recorded it) was added to the plan, optional because uploads have none; `code` is optional too (tests without LOINC) | [Lesson 44](docs/lessons/44-observation-table.md) |
 | Doctors see **all** prescriptions of their own patients, also other doctors'; only the requester (or an admin) changes one (403 if you can see it, 404 if not); an ended one never becomes `active` again | [Lesson 42](docs/lessons/42-prescribe-and-read.md), [43](docs/lessons/43-change-and-search-prescriptions.md) |
 | `timing.repeat` is a **strict** object (unknown fields are a 400), days only, with a required end date; no `timing` = no reminders | [Lesson 41](docs/lessons/41-medication-request-schema-and-mapper.md) |
 | Patients book **exact slots only** (400 otherwise); admins may book any future time | [Lesson 38](docs/lessons/38-patients-book-slots-only.md) |
@@ -196,6 +201,7 @@ The MedicationRequest module is done. Farhan wants **two parts per session, buil
 - **Prisma 7: `migrate dev` does not run `generate`.** After a migration, run `npx prisma generate`, or TypeScript won't know the new model.
 - **Table names are quoted in `psql`:** `select * from "Patient";`.
 - **Vitest, not Jest:** `vi.fn()`, `vi.spyOn()`. Most tutorials online still show Jest, so translate `jest.` → `vi.`.
+- **`docs/lessons/` exists only on this computer.** `git clean -fdx` deletes it, and so can checking out a commit from before 2026-12-23 and coming back. Keep a copy elsewhere.
 - **Docker says "ports are not available ... forbidden by its access permissions"?** Windows reserved the port. Check with `netsh interface ipv4 show excludedportrange protocol=tcp`. Fixed on 2026-12-23 for 6379 (admin PowerShell: `net stop winnat`, `netsh int ipv4 add excludedportrange protocol=tcp startport=6379 numberofports=1`, `net start winnat`).
 - **Port 5432 already in use?** Something else (a local Postgres) is running. Stop it, or change the left side of the port mapping in `docker-compose.yml`.
 - **Prisma "not found" differs by method:** `findUnique` returns `null`, `update` throws P2025. A malformed UUID throws P2007 (a 500 until `ParseUUIDPipe` is in place).

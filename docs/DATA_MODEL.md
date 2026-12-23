@@ -76,6 +76,7 @@ model Practitioner {
   appointments Appointment[]
   encounters   Encounter[]
   medicationRequests MedicationRequest[]
+  observations Observation[]
 }
 
 model Appointment {
@@ -118,6 +119,7 @@ model Encounter {
   appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
 
   medicationRequests MedicationRequest[]
+  observations       Observation[]
 
   @@index([practitionerId, periodStart])
   @@index([patientId, periodStart])
@@ -153,21 +155,33 @@ model MedicationRequest {
 }
 
 model Observation {
-  id            String    @id @default(uuid())
-  versionId     Int       @default(1)
-  lastUpdated   DateTime  @updatedAt
-  resource      Json
-  status        String
-  category      String?
-  code          String?   // primary LOINC code
-  effectiveDate DateTime?
-  patientId     String
-  encounterId   String?
-  uploadJobId   String?
+  id          String   @id @default(uuid()) @db.Uuid
+  versionId   Int      @default(1)
+  lastUpdated DateTime @updatedAt
+  resource    Json
 
-  patient   Patient    @relation(fields: [patientId], references: [id])
-  uploadJob UploadJob? @relation(fields: [uploadJobId], references: [id])
+  // Search columns (copied out of `resource`). The measured value stays in the
+  // JSON: we show and chart it, but never search on it.
+  status        String // preliminary | final | cancelled
+  category      String // laboratory | vital-signs
+  code          String? // LOINC code; empty for a test that has none
+  effectiveDate DateTime // when it was measured (not when it was typed in), UTC
 
+  patientId   String        @db.Uuid
+  patient     Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  // The practitioner who recorded it. Optional: a result can also come from a
+  // lab report that the patient uploads (Phase 5).
+  performerId String?       @db.Uuid
+  performer   Practitioner? @relation(fields: [performerId], references: [id], onDelete: Restrict)
+  // Optional: the visit it was measured in. One visit can have many results.
+  encounterId String?       @db.Uuid
+  encounter   Encounter?    @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+
+  uploadJobId String? // added in Phase 5
+  uploadJob   UploadJob? @relation(fields: [uploadJobId], references: [id])
+
+  // For a chart: "this patient's fasting sugar over time". Fixed values first
+  // (patient, code), the one we sort by last.
   @@index([patientId, code, effectiveDate])
 }
 

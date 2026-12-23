@@ -205,9 +205,11 @@ Reminders use `timing.repeat.timeOfDay` and `boundsPeriod`. `timing` is optional
 }
 ```
 `status` values used: `preliminary` (from lab-report parsing, needs review) | `final` | `cancelled`.
-`category` codes used: `laboratory`, `vital-signs`.
+`category` codes used: `laboratory`, `vital-signs` (exactly one).
 
-Blood pressure uses `component` instead of `valueQuantity`:
+The result is exactly one of `valueQuantity` (with a unit), `valueString` or `component`; only a `cancelled` one may have none. `code` has at most one LOINC code, or just a text. `effectiveDateTime` is required, with a time and a zone. `performer` may name at most one `Practitioner` (who recorded it).
+
+Blood pressure uses `component` instead of `valueQuantity`, with exactly one systolic and one diastolic:
 ```json
 {
   "code": { "coding": [{ "system": "http://loinc.org", "code": "85354-9", "display": "Blood pressure panel" }] },

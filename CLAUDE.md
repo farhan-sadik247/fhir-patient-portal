@@ -19,7 +19,7 @@ This is a learning project. When working here:
 - **Point to the docs.** Link the relevant section of docs.nestjs.com or hl7.org/fhir/R4 when introducing something.
 - **No magic.** Avoid clever abstractions and code generators beyond the Nest CLI. Readable code beats short code.
 - After finishing a step, update the checklist in `docs/ROADMAP.md` and add a line to `docs/LEARNING_LOG.md` if a new concept was introduced.
-- Write the full lesson (terms, concept, code walkthrough, revision boxes, exercise, check-yourself questions) to `docs/lessons/NN-topic.md` and add it to `docs/lessons/README.md`.
+- Write the full lesson (terms, concept, code walkthrough, revision boxes, exercise, check-yourself questions) to `docs/lessons/NN-topic.md` and add it to `docs/lessons/README.md`. The folder is git-ignored on purpose (private notes): never commit it.
 - At the end of a session, update `HANDOFF.md` (state, uncommitted work, next step).
 
 ## Stack
