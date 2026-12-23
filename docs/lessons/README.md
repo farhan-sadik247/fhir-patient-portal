@@ -48,6 +48,8 @@ The one-line summary of each concept is in [LEARNING_LOG.md](../LEARNING_LOG.md)
 | 39 | [Appointments and visits in the seed](39-seed-appointments-and-visits.md) | Add appointments to the seed script | Relative dates, passing in the clock, all-or-nothing seeding |
 | 40 | [The MedicationRequest table](40-medication-request-table.md) | Add the MedicationRequest model and migration | One-to-many vs one-to-one, what deserves a column |
 | 41 | [MedicationRequest schema and mapper](41-medication-request-schema-and-mapper.md) | Validate prescriptions, translate to and from the table | FHIR `Timing`, strict vs loose objects |
+| 42 | [Writing and reading prescriptions](42-prescribe-and-read.md) | `POST` and `GET /fhir/MedicationRequest/:id` | Relation filters, seeing vs writing |
+| 43 | [Changing and searching prescriptions](43-change-and-search-prescriptions.md) | `PUT` and search | Status transitions, 403 vs 404, checking old and new |
 
 ## How to revise
 

@@ -68,10 +68,12 @@ Extra (non-FHIR helper):
 ### MedicationRequest
 | Method | Path | Who |
 |---|---|---|
-| POST | `/fhir/MedicationRequest` | D, A |
-| GET | `/fhir/MedicationRequest/:id` | P (own), D, A |
-| GET | `/fhir/MedicationRequest?patient=&status=` | P (own), D, A |
+| POST | `/fhir/MedicationRequest` | D (own patients), A |
+| GET | `/fhir/MedicationRequest/:id` | P (own), D (own patients), A |
+| GET | `/fhir/MedicationRequest?patient=&requester=&status=` | P (own only), D (own patients only), A |
 | PUT | `/fhir/MedicationRequest/:id` | D (requester), A |
+
+> One medicine per prescription. Doctors see **all** prescriptions of their own patients, also other doctors', plus everything they wrote. New ones must be `active` (**400**). A doctor prescribes only as themself and for their own patients (**403**). A linked encounter must be of the same patient (**400**). In a `PUT` the patient can't change and an ended prescription can't become `active` again (**400**); a doctor who can see it but didn't write it gets **403**, one who can't see it **404**. Search lists the newest first.
 
 ### Observation
 | Method | Path | Who |

@@ -96,6 +96,8 @@ Use this to revise before interviews.
 | 2026-12-22 | Seeding relative dates, passing `now` in so time can be tested | | `apps/api/prisma/seed/seed-visits.ts` | Pure function with a date parameter |
 | 2026-12-23 | One-to-many relation (foreign key without `@unique`) | | `apps/api/prisma/schema.prisma` | Array property |
 | 2026-12-23 | FHIR `Timing` (a schedule as data); `z.strictObject` vs `z.looseObject` | | `apps/api/src/fhir/medication-request/medication-request.schema.ts` | `FormGroup` validator |
+| 2026-12-23 | Relation filter (`where` on a linked row), one access rule built on another | | `apps/api/src/fhir/medication-request/medication-request-where.ts` | `filter()` on a nested object |
+| 2026-12-23 | Status transitions; checking both the stored row and the body on update | | `apps/api/src/fhir/medication-request/medication-request.service.ts` | Reducer |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |
