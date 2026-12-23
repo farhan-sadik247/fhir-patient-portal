@@ -94,6 +94,7 @@ Use this to revise before interviews.
 | 2026-12-22 | Prisma relation filter (`some` = SQL `EXISTS`), least privilege | | `apps/api/src/fhir/patient/patient-where.ts` | `Array.prototype.some` |
 | 2026-12-22 | Single source of truth for a rule (`isSlot` compares with the offered list); time zones with `Intl.DateTimeFormat` | | `apps/api/src/slots/slots.ts` | `DatePipe` with a time zone |
 | 2026-12-22 | Seeding relative dates, passing `now` in so time can be tested | | `apps/api/prisma/seed/seed-visits.ts` | Pure function with a date parameter |
+| 2026-12-23 | One-to-many relation (foreign key without `@unique`) | | `apps/api/prisma/schema.prisma` | Array property |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

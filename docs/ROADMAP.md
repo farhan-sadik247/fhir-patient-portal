@@ -104,4 +104,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 4** (Prescriptions, Results and Reminders): next step: MedicationRequest module. Phase 3 is done.
+**Phase 4** (Prescriptions, Results and Reminders): MedicationRequest table done (Lesson 40); next step: its schema and mapper. Phase 3 is done.

@@ -117,25 +117,39 @@ model Encounter {
   appointmentId String?      @unique @db.Uuid
   appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
 
+  medicationRequests MedicationRequest[]
+
   @@index([practitionerId, periodStart])
   @@index([patientId, periodStart])
 }
 
 model MedicationRequest {
-  id          String   @id @default(uuid())
+  id          String   @id @default(uuid()) @db.Uuid
   versionId   Int      @default(1)
   lastUpdated DateTime @updatedAt
   resource    Json
-  status      String
-  authoredOn  DateTime
-  patientId   String
-  requesterId String
 
-  patient   Patient      @relation(fields: [patientId], references: [id])
-  requester Practitioner @relation(fields: [requesterId], references: [id])
-  doses     DoseReminder[]
+  // Search columns (copied out of `resource`). The medicine and its dose times
+  // stay in the JSON: nobody searches on them.
+  status     String // active | completed | stopped | cancelled
+  authoredOn DateTime // when it was written, UTC
 
-  @@index([patientId, status])
+  patientId   String       @db.Uuid
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  // FHIR's name for the doctor who prescribes.
+  requesterId String       @db.Uuid
+  requester   Practitioner @relation(fields: [requesterId], references: [id], onDelete: Restrict)
+
+  // Optional: the visit it was written in. Not @unique, unlike
+  // Encounter.appointmentId: one visit can have several prescriptions.
+  encounterId String?    @db.Uuid
+  encounter   Encounter? @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+
+  doses DoseReminder[] // added with the reminders
+
+  // "This person's prescriptions, newest first."
+  @@index([patientId, authoredOn])
+  @@index([requesterId, authoredOn])
 }
 
 model Observation {

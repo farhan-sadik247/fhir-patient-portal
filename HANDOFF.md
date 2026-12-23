@@ -1,8 +1,8 @@
 # Handoff: where we stopped
 
-**Last session:** 2026-12-22
+**Last session:** 2026-12-23
 **Current phase:** Phase 4 (Prescriptions, Results and Reminders). Phase 3 is done.
-**Next step:** Lesson 40, MedicationRequest (see section 4)
+**Next step:** Lesson 41, MedicationRequest schema and mapper (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -77,7 +77,8 @@ End of day: `docker compose down` (keeps your data).
 | `GET /fhir/Encounter` search (`_id`, `patient`, `practitioner`, `date`, `status`), newest first, no start at the top. 6 unit + 4 e2e tests. **Encounter module done** | ✅ committed | [36 Encounter search](docs/lessons/36-encounter-search.md) |
 | Practitioners read and search only their own patients (`patientsVisibleTo()` in `patient-where.ts`). 4 unit + 6 e2e tests | ✅ committed | [37 Own patients](docs/lessons/37-practitioners-own-patients.md) |
 | Patients can only book an exact slot (`isSlot()` in `slots.ts`), admins any future time. 9 unit + 1 e2e tests | ✅ committed | [38 Slots only](docs/lessons/38-patients-book-slots-only.md) |
-| `npm run seed` also creates 9 appointments and 4 visits (one a walk-in), dates relative to today; skipped if the seeded doctors have any. 13 unit tests. **Phase 3 done** | ⏳ not committed yet | [39 Seed visits](docs/lessons/39-seed-appointments-and-visits.md) |
+| `npm run seed` also creates 9 appointments and 4 visits (one a walk-in), dates relative to today; skipped if the seeded doctors have any. 13 unit tests. **Phase 3 done** | ✅ committed | [39 Seed visits](docs/lessons/39-seed-appointments-and-visits.md) |
+| `MedicationRequest` model + migration `20261223153252_add_medication_request`: links to Patient and Practitioner (`requesterId`), optional `encounterId` (one visit, many prescriptions); no module yet | ⏳ not committed yet | [40 Prescription table](docs/lessons/40-medication-request-table.md) |
 
 ## 3. What's NOT done yet
 
@@ -85,7 +86,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lesson 39 is not committed yet** (38 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 450/450, e2e 144/144, build. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. No test rows left.
+**Lesson 40 is not committed yet** (39 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit, e2e, build. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The new `MedicationRequest` table is empty.
 
 ### Access to patients
 
@@ -115,13 +116,13 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 ---
 
-## 4. Next step in detail: Lesson 40, MedicationRequest (prescriptions)
+## 4. Next step in detail: Lesson 41, MedicationRequest schema and mapper
 
-Phase 3 is done; Phase 4 starts. Farhan wants **two points at a time**.
+The table exists (Lesson 40). Same order as Encounter: schema and mapper next, then create and read, then update and search. Farhan wants **two points at a time**.
 
-- Same order as Encounter: table, schema and mapper, create and read, then search. Shape: section 5 of `docs/FHIR_GUIDE.md`.
-- New: `dosageInstruction.timing` ("1 tablet, 3 times a day for 7 days"), which the reminders will use later.
-- A practitioner prescribes only for their own patients: reuse `patientsVisibleTo()`.
+- Shape: section 5 of `docs/FHIR_GUIDE.md`. Folder: `src/fhir/medication-request/`.
+- New: `dosageInstruction.timing` ("1 tablet, 3 times a day for 7 days"), which the reminders will use later. Check between fields: end not before start, as many `timeOfDay` values as `frequency`.
+- Later, in the service: practitioners prescribe only for their own patients (`patientsVisibleTo()`), and the encounter must belong to the same patient.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - A patient can book two doctors at the same time.
@@ -189,6 +190,7 @@ Phase 3 is done; Phase 4 starts. Farhan wants **two points at a time**.
 - **Prisma 7: `migrate dev` does not run `generate`.** After a migration, run `npx prisma generate`, or TypeScript won't know the new model.
 - **Table names are quoted in `psql`:** `select * from "Patient";`.
 - **Vitest, not Jest:** `vi.fn()`, `vi.spyOn()`. Most tutorials online still show Jest, so translate `jest.` → `vi.`.
+- **Docker says "ports are not available ... forbidden by its access permissions"?** Windows reserved the port. Check with `netsh interface ipv4 show excludedportrange protocol=tcp`. Fixed on 2026-12-23 for 6379 (admin PowerShell: `net stop winnat`, `netsh int ipv4 add excludedportrange protocol=tcp startport=6379 numberofports=1`, `net start winnat`).
 - **Port 5432 already in use?** Something else (a local Postgres) is running. Stop it, or change the left side of the port mapping in `docker-compose.yml`.
 - **Prisma "not found" differs by method:** `findUnique` returns `null`, `update` throws P2025. A malformed UUID throws P2007 (a 500 until `ParseUUIDPipe` is in place).
 - **FHIR clients send `application/fhir+json`:** parsed by the middleware in `AppModule`. In PowerShell, use `curl.exe` (plain `curl` is an alias for `Invoke-WebRequest`).
