@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-23
 **Current phase:** Phase 4 (Prescriptions, Results and Reminders). Phase 3 is done.
-**Next step:** Lesson 41, MedicationRequest schema and mapper (see section 4)
+**Next step:** Lesson 42, create and read MedicationRequest (see section 4)
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
 
@@ -78,7 +78,8 @@ End of day: `docker compose down` (keeps your data).
 | Practitioners read and search only their own patients (`patientsVisibleTo()` in `patient-where.ts`). 4 unit + 6 e2e tests | ✅ committed | [37 Own patients](docs/lessons/37-practitioners-own-patients.md) |
 | Patients can only book an exact slot (`isSlot()` in `slots.ts`), admins any future time. 9 unit + 1 e2e tests | ✅ committed | [38 Slots only](docs/lessons/38-patients-book-slots-only.md) |
 | `npm run seed` also creates 9 appointments and 4 visits (one a walk-in), dates relative to today; skipped if the seeded doctors have any. 13 unit tests. **Phase 3 done** | ✅ committed | [39 Seed visits](docs/lessons/39-seed-appointments-and-visits.md) |
-| `MedicationRequest` model + migration `20261223153252_add_medication_request`: links to Patient and Practitioner (`requesterId`), optional `encounterId` (one visit, many prescriptions); no module yet | ⏳ not committed yet | [40 Prescription table](docs/lessons/40-medication-request-table.md) |
+| `MedicationRequest` model + migration `20261223153252_add_medication_request`: links to Patient and Practitioner (`requesterId`), optional `encounterId` (one visit, many prescriptions); no module yet | ✅ committed | [40 Prescription table](docs/lessons/40-medication-request-table.md) |
+| MedicationRequest schema + mapper (`src/fhir/medication-request/`), strict `timing.repeat`; `referenceTo` shared in `datatypes.schema.ts`; no routes yet. 34 unit tests | ⏳ not committed yet | [41 Schema and mapper](docs/lessons/41-medication-request-schema-and-mapper.md) |
 
 ## 3. What's NOT done yet
 
@@ -86,7 +87,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lesson 40 is not committed yet** (39 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit, e2e, build. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The new `MedicationRequest` table is empty.
+**Lesson 41 is not committed yet** (40 and earlier are). All checks passed after it: `tsc`, lint, `format:check`, unit 484/484, e2e 144/144, build. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The new `MedicationRequest` table is empty.
 
 ### Access to patients
 
@@ -116,13 +117,13 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 ---
 
-## 4. Next step in detail: Lesson 41, MedicationRequest schema and mapper
+## 4. Next step in detail: Lesson 42, create and read MedicationRequest
 
-The table exists (Lesson 40). Same order as Encounter: schema and mapper next, then create and read, then update and search. Farhan wants **two points at a time**.
+Table, schema and mapper exist (Lessons 40–41). Next: service, controller and module, then update and search. Farhan wants **two points at a time**.
 
-- Shape: section 5 of `docs/FHIR_GUIDE.md`. Folder: `src/fhir/medication-request/`.
-- New: `dosageInstruction.timing` ("1 tablet, 3 times a day for 7 days"), which the reminders will use later. Check between fields: end not before start, as many `timeOfDay` values as `frequency`.
-- Later, in the service: practitioners prescribe only for their own patients (`patientsVisibleTo()`), and the encounter must belong to the same patient.
+- `POST /fhir/MedicationRequest` (practitioner, admin) and `GET /:id` (own patient, practitioner, admin). Follow `encounter.service.ts`.
+- A practitioner prescribes only as themself and only for their own patients (`patientsVisibleTo()`).
+- The encounter, if given, must belong to the same patient (the foreign key can't check it).
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - A patient can book two doctors at the same time.
@@ -132,6 +133,7 @@ The table exists (Lesson 40). Same order as Encounter: schema and mapper next, t
 
 | Decision | Where recorded |
 |---|---|
+| `timing.repeat` is a **strict** object (unknown fields are a 400), days only, with a required end date; no `timing` = no reminders | [Lesson 41](docs/lessons/41-medication-request-schema-and-mapper.md) |
 | Patients book **exact slots only** (400 otherwise); admins may book any future time | [Lesson 38](docs/lessons/38-patients-book-slots-only.md) |
 | Finishing a visit whose appointment is `cancelled`/`noshow` is a **409**, not a silent change; a finished encounter can't be reopened or lose its appointment (400) | [Lesson 35](docs/lessons/35-finish-encounter-transaction.md) |
 | A practitioner may record a **walk-in for any patient**, and that gives them access to the patient | [Lesson 34](docs/lessons/34-encounter-create-and-read.md) |

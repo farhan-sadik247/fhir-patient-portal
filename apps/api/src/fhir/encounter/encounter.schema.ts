@@ -4,7 +4,7 @@ import {
   fhirInstant,
   fhirString,
   hasExactlyOne,
-  isReferenceTo,
+  referenceTo,
 } from '../common/datatypes.schema.js';
 
 /**
@@ -17,14 +17,6 @@ export const ENCOUNTER_STATUSES = [
   'finished',
   'cancelled',
 ] as const;
-
-/** A required reference to one `type`. */
-const referenceTo = (type: string) =>
-  z.looseObject({
-    reference: z.string().refine((value) => isReferenceTo(type, value), {
-      error: `must be ${type}/<UUID>`,
-    }),
-  });
 
 /**
  * The body of POST and PUT /fhir/Encounter. Same approach as

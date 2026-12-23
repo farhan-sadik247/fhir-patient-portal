@@ -71,6 +71,14 @@ export function isReferenceTo(type: string, reference: string): boolean {
   return id !== undefined && isUuid(id);
 }
 
+/** A required reference to one `type`. */
+export const referenceTo = (type: string) =>
+  z.looseObject({
+    reference: z.string().refine((value) => isReferenceTo(type, value), {
+      error: `must be ${type}/<UUID>`,
+    }),
+  });
+
 /** True if exactly one reference is a `type`, and its id is a UUID. */
 export function hasExactlyOne(
   type: string,
