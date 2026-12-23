@@ -200,6 +200,17 @@ model DoseReminder {
   @@index([sentAt, dueAt])
 }
 
+// Only reminders that were sent; the coming ones follow from Appointment.start.
+model AppointmentReminder {
+  dueAt  DateTime // UTC: the start minus 24 hours or 1 hour
+  sentAt DateTime
+
+  appointmentId String      @db.Uuid
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@id([appointmentId, dueAt])
+}
+
 enum UploadStatus {
   PENDING
   PROCESSING

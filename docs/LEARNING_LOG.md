@@ -106,11 +106,13 @@ Use this to revise before interviews.
 | 2026-12-23 | Schedule → moments: count days in local time, convert to UTC last; a limit on input that creates work | | `apps/api/src/reminders/dose-times.ts` | Pure pipe |
 | 2026-12-23 | `onDelete: Cascade` for derived data; delete and rebuild in one transaction | | `apps/api/src/reminders/reminders.service.ts` | Replacing an array in state |
 | 2026-12-23 | Cron job (`@nestjs/schedule`, `@Cron`); claim before sending | | `apps/api/src/reminders/reminder.cron.ts` | `setInterval`, disabling a button on click |
+| 2026-12-23 | Queue and producer (`@nestjs/bullmq`, `@InjectQueue`, `jobId` against duplicates) | | `apps/api/src/reminders/reminders.service.ts` | A list of actions waiting for an effect |
+| 2026-12-23 | Processor / worker (`@Processor`, `WorkerHost`), retries with backoff, giving a claim back | | `apps/api/src/reminders/reminder.processor.ts` | RxJS `retry({ count, delay })` |
+| 2026-12-23 | Calculate instead of store; composite primary key as the claim | | `apps/api/src/reminders/appointment-reminders.service.ts` | `computed()` instead of a second signal |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |
 | | Cron job | | | |
-| | Queue (BullMQ) | | | |
 | | FHIR resource | | | |
 | | FHIR Bundle | | | |
 | | OperationOutcome | | | |

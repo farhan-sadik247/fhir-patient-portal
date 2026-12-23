@@ -1,11 +1,14 @@
+import { getQueueToken } from '@nestjs/bullmq';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import type { Queue } from 'bullmq';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { toEncounterData } from './../src/fhir/encounter/encounter.mapper.js';
 import { toPatientData } from './../src/fhir/patient/patient.mapper.js';
 import { toPractitionerData } from './../src/fhir/practitioner/practitioner.mapper.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
+import { REMINDERS_QUEUE } from './../src/reminders/reminder-queue.js';
 import { RemindersService } from './../src/reminders/reminders.service.js';
 import { loginAs } from './auth-helper.js';
 
@@ -14,7 +17,7 @@ const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
 type Api = Awaited<ReturnType<typeof loginAs>>;
 
-// Needs Postgres running. Rahim visited Nusrat and Tanvir, Ayesha only
+// Needs Postgres and Redis running. Rahim visited Nusrat and Tanvir, Ayesha only
 // Tanvir. Prescriptions are deleted after every test, the rest at the end.
 describe('MedicationRequests (e2e)', () => {
   let app: INestApplication<App>;
@@ -235,8 +238,24 @@ describe('MedicationRequests (e2e)', () => {
     // 08:05 in Dhaka on the first day. In 2035, so only our own rows are due.
     const reminders = app.get(RemindersService);
     const now = new Date('2035-03-05T02:05:00Z');
-    expect(await reminders.sendDue(now)).toBe(1);
-    expect(await reminders.sendDue(now)).toBe(0);
+    const due = await prisma.doseReminder.findFirstOrThrow({
+      where: { medicationRequestId: id },
+      orderBy: { dueAt: 'asc' },
+    });
+    expect(await reminders.queueDue(now)).toBe(1);
+
+    // The job really is in Redis. No worker runs in tests, so take it out here.
+    const queue = app.get<Queue>(getQueueToken(REMINDERS_QUEUE));
+    const jobId = `dose-${due.id}`;
+    expect((await queue.getJob(jobId))?.data).toEqual({
+      kind: 'dose',
+      reminderId: due.id,
+    });
+    await queue.remove(jobId);
+
+    expect(await reminders.send(due.id, now)).toBe(true);
+    expect(await reminders.send(due.id, now)).toBe(false);
+    expect(await reminders.queueDue(now)).toBe(0);
 
     await put(asNusrat, id, { ...body, status: 'stopped' }).expect(200);
     // Only the sent one is left, as a record.

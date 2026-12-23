@@ -81,12 +81,12 @@ patient/
 1. Patient gets free times from `GET /api/practitioners/:id/slots?date=`.
 2. Patient calls `POST /fhir/Appointment` with practitioner, start and end.
 3. Service inserts it with status `booked`. A database constraint refuses an overlapping `booked` appointment for that practitioner, which becomes a 409 (ADR-014).
-4. Reminder job is scheduled for 24h and 1h before start (Phase 4).
+4. The same cron job as below queues a reminder 24h and 1h before the start. Nothing is scheduled at booking, so cancelling or moving needs no extra work.
 
 ### Medicine reminders
-1. When a `MedicationRequest` with `dosageInstruction.timing` is created, the service calculates dose times.
-2. A cron job (every 5 minutes) finds doses due in the next window and adds them to the `reminders` queue.
-3. The reminder processor sends the notification (console/email first; push or SMS later).
+1. When a `MedicationRequest` with `dosageInstruction.timing` is created, the service calculates the dose times and saves them as `DoseReminder` rows.
+2. A cron job (every 5 minutes) finds what is due and not sent, and adds it to the `reminders` queue (ids only, no health data in Redis).
+3. The reminder processor marks the reminder as sent, then sends it (a log line for now; email, push or SMS later). A failed job is tried 3 times. Nothing is sent more than 1 hour late.
 
 ### Lab report upload (Phase 5)
 1. Patient uploads a file to `POST /api/uploads/lab-report`.

@@ -5,14 +5,15 @@ import {
   RequestMethod,
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { BullModule } from '@nestjs/bullmq';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { json } from 'express';
 import { AdminModule } from './admin/admin.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { validateEnv } from './config/env.schema.js';
+import { type Env, validateEnv } from './config/env.schema.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PatientModule } from './fhir/patient/patient.module.js';
@@ -44,6 +45,18 @@ import {
     // sets NODE_ENV to "test"): the e2e tests use the development database,
     // and would mark your own reminders as sent.
     ScheduleModule.forRoot({ cronJobs: process.env.NODE_ENV !== 'test' }),
+    // The Redis connection of every queue. Tests get their own prefix (a
+    // folder name for keys), so they never see the jobs of the running app.
+    BullModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        connection: {
+          host: config.get('REDIS_HOST', { infer: true }),
+          port: config.get('REDIS_PORT', { infer: true }),
+        },
+        prefix: process.env.NODE_ENV === 'test' ? 'test' : 'portal',
+      }),
+    }),
     // Global: provides PrismaService to every module.
     PrismaModule,
     // GET /api/health
@@ -60,7 +73,7 @@ import {
     MedicationRequestModule,
     // /fhir/Observation
     ObservationModule,
-    // Dose reminders: no routes, a cron job
+    // Dose and appointment reminders: no routes, a cron job and a queue
     RemindersModule,
     // /api/practitioners/:id/slots
     SlotsModule,

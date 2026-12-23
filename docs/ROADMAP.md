@@ -70,8 +70,8 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 - [x] MedicationRequest module with `dosageInstruction.timing`
 - [x] Observation module (lab + vital signs, BP with components)
-- [ ] DoseReminder generation when a prescription is created/updated
-- [ ] Cron: every 5 min, queue due reminders
+- [x] DoseReminder generation when a prescription is created/updated
+- [x] Cron: every 5 min, queue due reminders
 - [ ] BullMQ `reminders` queue + processor (log/email first)
 - [ ] Appointment reminders (24h and 1h before)
 - [x] Tests for dose-time calculation
@@ -104,4 +104,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 4** (Prescriptions, Results and Reminders): MedicationRequest module done (Lessons 40–43); Observation module done (Lessons 44–47); seed data and dose times done (Lessons 48–49); dose reminders and cron job written, checks to run (Lessons 50–52); next step: BullMQ queue. Phase 3 is done.
+**Phase 4** (Prescriptions, Results and Reminders): MedicationRequest module done (Lessons 40–43); Observation module done (Lessons 44–47); seed data and dose times done (Lessons 48–49); dose reminders and cron job done (Lessons 50–52); BullMQ queue, processor and appointment reminders written, checks to run (Lessons 53–55), then Phase 4 is done; next step: Phase 5. Phase 3 is done.

@@ -1,21 +1,25 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Injectable } from '@nestjs/common';
 import type { MedicationRequest as FhirMedicationRequest } from '@medplum/fhirtypes';
+import { Queue } from 'bullmq';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { upcomingDoses } from './dose-times.js';
+import { Notifier } from './notifier.js';
+import {
+  MAX_LATE_MS,
+  REMINDERS_QUEUE,
+  type ReminderJob,
+} from './reminder-queue.js';
 
-/**
- * A reminder later than this is never sent. After a long server failure, a
- * reminder for this morning could make someone take a double dose tonight.
- */
-const MAX_LATE_MS = 60 * 60_000;
-
-/** Creates the dose reminders of a prescription, and sends the due ones. */
+/** The dose reminders of a prescription: create, put in the queue, send. */
 @Injectable()
 export class RemindersService {
-  private readonly logger = new Logger(RemindersService.name);
-
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @InjectQueue(REMINDERS_QUEUE) private readonly queue: Queue<ReminderJob>,
+    private readonly notifier: Notifier,
+  ) {}
 
   /**
    * Makes the reminders match the prescription. Call it with the `tx` that
@@ -44,11 +48,8 @@ export class RemindersService {
     });
   }
 
-  /**
-   * Sends every reminder that is due and not sent. Returns how many.
-   * "Sending" is a line in the log for now.
-   */
-  async sendDue(now: Date): Promise<number> {
+  /** Puts every reminder that is due and not sent in the queue. */
+  async queueDue(now: Date): Promise<number> {
     const due = await this.prisma.doseReminder.findMany({
       where: {
         sentAt: null,
@@ -57,20 +58,51 @@ export class RemindersService {
       orderBy: { dueAt: 'asc' },
       select: { id: true },
     });
+    if (due.length === 0) return 0;
 
-    let sent = 0;
-    for (const { id } of due) {
-      // Claim it first. If another run was faster, `sentAt` is no longer null
-      // and nothing is updated: so nobody is reminded twice.
-      const { count } = await this.prisma.doseReminder.updateMany({
-        where: { id, sentAt: null },
-        data: { sentAt: now },
-      });
-      if (count === 0) continue;
+    await this.queue.addBulk(
+      due.map(({ id }) => ({
+        name: 'dose',
+        data: { kind: 'dose', reminderId: id },
+        // BullMQ ignores a job whose id is already in the queue. So a
+        // reminder that still waits is not added again 5 minutes later.
+        opts: { jobId: `dose-${id}` },
+      })),
+    );
+    return due.length;
+  }
+
+  /**
+   * Sends one reminder. False if there is nothing to send any more: already
+   * sent, too late, or removed because the prescription was changed.
+   */
+  async send(id: string, now = new Date()): Promise<boolean> {
+    // Claim it first. If another run was faster, `sentAt` is no longer null
+    // and nothing is updated: so nobody is reminded twice.
+    const { count } = await this.prisma.doseReminder.updateMany({
+      where: {
+        id,
+        sentAt: null,
+        dueAt: { gt: new Date(now.getTime() - MAX_LATE_MS) },
+      },
+      data: { sentAt: now },
+    });
+    if (count === 0) return false;
+
+    try {
       // Only the id: names and medicines don't belong in a log.
-      this.logger.log(`Dose reminder ${id}: time to take your medicine`);
-      sent++;
+      await this.notifier.send(
+        `Dose reminder ${id}: time to take your medicine`,
+      );
+    } catch (error) {
+      // Give the claim back, so the next attempt can send it. Not if the
+      // prescription was stopped in the meantime.
+      await this.prisma.doseReminder.updateMany({
+        where: { id, medicationRequest: { status: 'active' } },
+        data: { sentAt: null },
+      });
+      throw error;
     }
-    return sent;
+    return true;
   }
 }

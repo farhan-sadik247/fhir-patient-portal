@@ -1,11 +1,15 @@
+import { getQueueToken } from '@nestjs/bullmq';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import type { Queue } from 'bullmq';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { toPatientData } from './../src/fhir/patient/patient.mapper.js';
 import { toPractitionerData } from './../src/fhir/practitioner/practitioner.mapper.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
+import { AppointmentRemindersService } from './../src/reminders/appointment-reminders.service.js';
+import { REMINDERS_QUEUE } from './../src/reminders/reminder-queue.js';
 import { loginAs } from './auth-helper.js';
 
 const FHIR_JSON = 'application/fhir+json; charset=utf-8';
@@ -13,7 +17,7 @@ const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
 type Api = Awaited<ReturnType<typeof loginAs>>;
 
-// Needs Postgres running. Two patients and two doctors are made once; the
+// Needs Postgres and Redis running. Two patients and two doctors are made once; the
 // appointments are deleted after every test, the people at the end.
 describe('Appointments and slots (e2e)', () => {
   let app: INestApplication<App>;
@@ -366,6 +370,52 @@ describe('Appointments and slots (e2e)', () => {
       await put(asRahim, read.id, { ...read, status: 'cancelled' }).expect(400);
       await put(asNusrat, read.id, { ...read, status: 'noshow' }).expect(200);
     });
+  });
+
+  it('reminders: 24 hours and 1 hour before, not when cancelled', async () => {
+    // A day no other test uses, so only this appointment is due.
+    const start = '2036-05-06T04:00:00.000Z';
+    const { body } = await book(asAdmin, {
+      ...appointment(rahim, nusrat),
+      start,
+      end: '2036-05-06T04:20:00Z',
+    }).expect(201);
+    const id = body.id as string;
+    const reminders = app.get(AppointmentRemindersService);
+    const queue = app.get<Queue>(getQueueToken(REMINDERS_QUEUE));
+
+    /** Takes the job out of Redis: no worker runs in tests. */
+    const takeJob = async (dueAt: string) => {
+      const jobId = `appointment-${id}-${Date.parse(dueAt)}`;
+      const data = (await queue.getJob(jobId))?.data as unknown;
+      await queue.remove(jobId);
+      const job = {
+        kind: 'appointment' as const,
+        appointmentId: id,
+        start,
+        dueAt,
+      };
+      expect(data).toEqual(job);
+      return job;
+    };
+
+    const dayBefore = new Date('2036-05-05T04:02:00Z');
+    expect(await reminders.queueDue(dayBefore)).toBe(1);
+    const first = await takeJob('2036-05-05T04:00:00.000Z');
+    expect(await reminders.send(first, dayBefore)).toBe(true);
+    expect(await reminders.send(first, dayBefore)).toBe(false);
+    expect(await reminders.queueDue(dayBefore)).toBe(0);
+
+    const hourBefore = new Date('2036-05-06T03:02:00Z');
+    expect(await reminders.queueDue(hourBefore)).toBe(1);
+    const second = await takeJob('2036-05-06T03:00:00.000Z');
+    // Cancelled while the job was waiting in the queue.
+    await asAdmin
+      .put(`/fhir/Appointment/${id}`)
+      .set('Content-Type', 'application/fhir+json')
+      .send(JSON.stringify({ ...body, status: 'cancelled' }))
+      .expect(200);
+    expect(await reminders.send(second, hourBefore)).toBe(false);
   });
 
   describe('GET /api/practitioners/:id/slots', () => {

@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-23
 **Current phase:** Phase 4 (Prescriptions, Results and Reminders). Phase 3 is done.
-**Next step:** run the checks for Lessons 50–52 (section 3), then the BullMQ queue (section 4)
+**Next step:** run the checks for Lessons 53–55 (section 3), then Phase 5 (section 4)
 **Lesson links:** `docs/lessons/` is private (git-ignored since 2026-12-23), so links to it only work on Farhan's computer.
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
@@ -89,9 +89,12 @@ End of day: `docker compose down` (keeps your data).
 | `PUT` (performer or admin, no step back in status) and search (`_id`, `patient`, `category`, `code`, `date`, `status`). Lessons 46–47 add 38 unit + 10 e2e tests. **Observation module done** | ✅ committed | [47 Correct and search](docs/lessons/47-correct-and-search-results.md) |
 | `npm run seed` adds prescriptions and results to the seeded visits, checked per visit (`prisma/seed/seed-records.ts`) | ✅ committed | [48 Seed records](docs/lessons/48-seed-prescriptions-and-results.md) |
 | `momentsOf()` and `upcomingDoses()` in `src/reminders/dose-times.ts` (pure, no table yet); time helpers moved to `src/common/dhaka-time.ts`; schedules limited to 366 days and 24 times a day | ✅ committed | [49 Dose times](docs/lessons/49-dose-times.md) |
-| `DoseReminder` model: `dueAt`, `sentAt`, Cascade with the prescription, unique per moment. Migration `add_dose_reminder` is made by Farhan | ⏳ not checked or committed yet | [50 Reminder table](docs/lessons/50-dose-reminder-table.md) |
-| `RemindersService.replaceFor()` in the same transaction as `POST`/`PUT` of a prescription; the seed adds reminders too | ⏳ not checked or committed yet | [51 Create reminders](docs/lessons/51-create-dose-reminders.md) |
-| `ReminderCron` every 5 minutes → `sendDue(now)`: claims, then logs; never more than 1 hour late; off when `NODE_ENV=test` | ⏳ not checked or committed yet | [52 Cron job](docs/lessons/52-cron-job.md) |
+| `DoseReminder` model: `dueAt`, `sentAt`, Cascade with the prescription, unique per moment. Migration `add_dose_reminder` is made by Farhan | ✅ committed | [50 Reminder table](docs/lessons/50-dose-reminder-table.md) |
+| `RemindersService.replaceFor()` in the same transaction as `POST`/`PUT` of a prescription; the seed adds reminders too | ✅ committed | [51 Create reminders](docs/lessons/51-create-dose-reminders.md) |
+| `ReminderCron` every 5 minutes → `sendDue(now)`: claims, then logs; never more than 1 hour late; off when `NODE_ENV=test` | ✅ committed | [52 Cron job](docs/lessons/52-cron-job.md) |
+| BullMQ `reminders` queue; the cron job calls `queueDue()` of both reminder services; job ids prevent duplicates; tests use Redis prefix `test`, the app `portal` | ⏳ not checked or committed yet | [53 Queue](docs/lessons/53-queue.md) |
+| `ReminderProcessor` → `send()`: claim, `Notifier` (log line), claim given back on failure; 3 attempts; worker off in tests | ⏳ not checked or committed yet | [54 Processor](docs/lessons/54-processor-and-retries.md) |
+| Appointment reminders 24 h and 1 h before: `AppointmentReminder` holds only sent ones; index `[status, start]`. Migration `add_appointment_reminder` is made by Farhan. **Last part of Phase 4** | ⏳ not checked or committed yet | [55 Appointment reminders](docs/lessons/55-appointment-reminders.md) |
 
 ## 3. What's NOT done yet
 
@@ -99,7 +102,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Lessons 50 to 52 are written but NOT checked yet** (49 and earlier are committed): Farhan runs the commands himself (since 2026-12-23). To run in `apps/api`: `npx npm@11 install @nestjs/schedule`, `npx prisma migrate dev --name add_dose_reminder`, `npx prisma generate`, `npm run format`, `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build`, `npm run seed`. Expected: unit 627, e2e 165. Then commit, and tick "DoseReminder generation" and "Cron" in the roadmap. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The `MedicationRequest` and `Observation` tables get 6 and 8 rows from the next `npm run seed`.
+**Lessons 53 to 55 are written but NOT checked yet** (52 and earlier are committed): Farhan runs the commands (since 2026-12-23). To run in `apps/api`: `npx npm@11 install @nestjs/bullmq bullmq ioredis`, `npx prisma migrate dev --name add_appointment_reminder`, `npx prisma generate`, `npm run format`, `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run test:e2e` (now needs Redis too), `npm run build`. Then commit, and tick "BullMQ queue + processor" and "Appointment reminders" in the roadmap. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The `MedicationRequest` and `Observation` tables get 6 and 8 rows from the next `npm run seed`.
 
 ### Access to patients
 
@@ -129,13 +132,13 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 ---
 
-## 4. Next step in detail: Lessons 53–55, queue and appointment reminders
+## 4. Next step in detail: Phase 5, the FastAPI service
 
-Farhan wants **two or three parts per session, built in one go**, and **runs all commands himself**.
+Farhan wants **two or three parts per session, built in one go**, and **runs all commands**. FastAPI is new to them.
 
-- Lesson 53: BullMQ `reminders` queue on Redis (`@nestjs/bullmq`, `bullmq`). `sendDue()` adds jobs instead of logging.
-- Lesson 54: the processor that sends (still a log line), with retries. Think again about the claim: when is `sentAt` set?
-- Lesson 55: appointment reminders, 24 h and 1 h before the start. Then Phase 4 is done.
+- Lesson 56: FastAPI project in `services/insights` with `GET /health` and an API key check (`docs/FASTAPI_SERVICE.md`).
+- Lesson 57: `POST /parse/lab-report`: PDF text → FHIR `Observation` drafts, with pytest.
+- Lesson 58: upload endpoint in NestJS (Multer) and the `UploadJob` table.
 - The patient confirming a `preliminary` result belongs to the uploads in Phase 5.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
@@ -146,6 +149,8 @@ Farhan wants **two or three parts per session, built in one go**, and **runs all
 
 | Decision | Where recorded |
 |---|---|
+| Appointment reminders are **calculated by the cron job**, not scheduled at booking: cancelling and moving need no extra code. Booked less than 24 h ahead: the 24 h reminder is still sent if it is under 1 hour late | [Lesson 55](docs/lessons/55-appointment-reminders.md) |
+| Jobs in Redis hold only ids and times, no names or medicines; a failed send gives the claim back and is tried 3 times | [Lesson 54](docs/lessons/54-processor-and-retries.md) |
 | Reminders: claimed **before** sending (a lost one is better than a double dose), never sent more than 1 hour late, no names or medicines in logs, cron off in tests (shared database) | [Lesson 52](docs/lessons/52-cron-job.md) |
 | Results: `final` can be corrected or cancelled but not go back to `preliminary`; `cancelled` is the end; only the performer (or an admin) changes one | [Lesson 47](docs/lessons/47-correct-and-search-results.md) |
 | `Observation.performerId` (who recorded it) was added to the plan, optional because uploads have none; `code` is optional too (tests without LOINC) | [Lesson 44](docs/lessons/44-observation-table.md) |

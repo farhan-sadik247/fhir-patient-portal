@@ -1,7 +1,8 @@
 import type { MedicationRequest as FhirMedicationRequest } from '@medplum/fhirtypes';
+import type { Queue } from 'bullmq';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
-import { ReminderCron } from './reminder.cron.js';
+import type { Notifier } from './notifier.js';
 import { RemindersService } from './reminders.service.js';
 
 const ID = '1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b';
@@ -40,7 +41,13 @@ describe('RemindersService', () => {
     },
   };
   const tx = prisma as unknown as Prisma.TransactionClient;
-  const service = new RemindersService(prisma as unknown as PrismaService);
+  const queue = { addBulk: vi.fn() };
+  const notifier = { send: vi.fn() };
+  const service = new RemindersService(
+    prisma as unknown as PrismaService,
+    queue as unknown as Queue,
+    notifier as unknown as Notifier,
+  );
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -68,11 +75,10 @@ describe('RemindersService', () => {
     expect(prisma.doseReminder.createMany).toHaveBeenCalledWith({ data: [] });
   });
 
-  it('sends what was due in the last hour, and marks it as sent', async () => {
+  it('queueDue: one job per reminder that was due in the last hour', async () => {
     prisma.doseReminder.findMany.mockResolvedValue([{ id: ID }]);
-    prisma.doseReminder.updateMany.mockResolvedValue({ count: 1 });
 
-    expect(await service.sendDue(NOW)).toBe(1);
+    expect(await service.queueDue(NOW)).toBe(1);
 
     expect(prisma.doseReminder.findMany).toHaveBeenCalledWith({
       where: {
@@ -82,28 +88,52 @@ describe('RemindersService', () => {
       orderBy: { dueAt: 'asc' },
       select: { id: true },
     });
-    expect(prisma.doseReminder.updateMany).toHaveBeenCalledWith({
-      where: { id: ID, sentAt: null },
+    expect(queue.addBulk).toHaveBeenCalledWith([
+      {
+        name: 'dose',
+        data: { kind: 'dose', reminderId: ID },
+        opts: { jobId: `dose-${ID}` },
+      },
+    ]);
+  });
+
+  it('queueDue: nothing due, nothing added', async () => {
+    prisma.doseReminder.findMany.mockResolvedValue([]);
+    expect(await service.queueDue(NOW)).toBe(0);
+    expect(queue.addBulk).not.toHaveBeenCalled();
+  });
+
+  it('send: claims the reminder, then sends it', async () => {
+    prisma.doseReminder.updateMany.mockResolvedValue({ count: 1 });
+
+    expect(await service.send(ID, NOW)).toBe(true);
+
+    expect(prisma.doseReminder.updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: {
+        id: ID,
+        sentAt: null,
+        dueAt: { gt: new Date('2026-12-23T01:02:00Z') },
+      },
       data: { sentAt: NOW },
     });
+    expect(notifier.send).toHaveBeenCalledOnce();
   });
 
-  it('does not send one that another run has just claimed', async () => {
-    prisma.doseReminder.findMany.mockResolvedValue([{ id: ID }]);
+  it('send: nothing to claim (sent, too late or removed), nothing sent', async () => {
     prisma.doseReminder.updateMany.mockResolvedValue({ count: 0 });
-
-    expect(await service.sendDue(NOW)).toBe(0);
+    expect(await service.send(ID, NOW)).toBe(false);
+    expect(notifier.send).not.toHaveBeenCalled();
   });
-});
 
-it('ReminderCron sends what is due at the current time', async () => {
-  vi.useFakeTimers({ now: NOW });
-  try {
-    const sendDue = vi.fn();
-    const cron = new ReminderCron({ sendDue } as unknown as RemindersService);
-    await cron.sendDueReminders();
-    expect(sendDue).toHaveBeenCalledWith(NOW);
-  } finally {
-    vi.useRealTimers();
-  }
+  it('send: gives the claim back when sending fails, and throws', async () => {
+    prisma.doseReminder.updateMany.mockResolvedValue({ count: 1 });
+    notifier.send.mockRejectedValue(new Error('mail server down'));
+
+    await expect(service.send(ID, NOW)).rejects.toThrow('mail server down');
+
+    expect(prisma.doseReminder.updateMany).toHaveBeenLastCalledWith({
+      where: { id: ID, medicationRequest: { status: 'active' } },
+      data: { sentAt: null },
+    });
+  });
 });

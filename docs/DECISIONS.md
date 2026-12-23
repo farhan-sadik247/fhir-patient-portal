@@ -35,7 +35,7 @@ Format: **Context → Decision → Consequences**
 ## ADR-006: BullMQ on Redis for background work
 **Context:** Reminders and lab report parsing should not block API requests.
 **Decision:** BullMQ queues via `@nestjs/bullmq`, cron via `@nestjs/schedule`.
-**Consequences:** Needs Redis locally and in production. Can be swapped for AWS SQS later when learning AWS.
+**Consequences:** Needs Redis locally and in production. Can be swapped for AWS SQS later when learning AWS. BullMQ 6 needs `ioredis` installed next to it.
 
 ## ADR-007: No delete for clinical resources
 **Context:** Clinical records should not disappear.
