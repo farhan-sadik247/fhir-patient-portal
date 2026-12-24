@@ -1,8 +1,8 @@
 # Handoff: where we stopped
 
 **Last session:** 2026-12-24
-**Current phase:** Phase 5 (FastAPI service). Phase 4 is done and its tests pass.
-**Next step:** run the tests of Lessons 60–61 if not done yet, then Phase 6 (section 4)
+**Current phase:** Phase 6 (Frontend). Phase 5 is done and its tests pass.
+**Next step:** Phase 6, Lesson 62 (section 4). Phase 5 is done
 **Lesson links:** `docs/lessons/` is private (git-ignored since 2026-12-23), so links to it only work on Farhan's computer.
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
@@ -99,8 +99,8 @@ End of day: `docker compose down` (keeps your data).
 | `POST /parse/lab-report`: text PDF → `preliminary` Observation drafts for 8 tests; unclear lines go to `unmatched` | ✅ committed | [57 Parsing](docs/lessons/57-parsing-lab-reports.md) |
 | `POST /api/uploads/lab-report` (202) and `GET /api/uploads/:id`; `UploadJob` table, `Observation.uploadJobId`; `FileStorage` (`apps/api/uploads/`, git-ignored). Migration `add_upload_job` is made by Farhan | ✅ tests pass | [58 Uploads](docs/lessons/58-uploading-files.md) |
 | `lab-report` queue + `LabReportProcessor`; `InsightsClient` (`@nestjs/axios`); 4xx = `failed` at once, other errors 3 attempts | ✅ tests pass | [59 Calling FastAPI](docs/lessons/59-calling-fastapi-from-a-queue.md) |
-| `POST /api/uploads/:id/confirm`: chosen results `final`, the others `cancelled`, once | 📝 written, **tests not run yet** | [60 Confirming](docs/lessons/60-confirming-results.md) |
-| `POST /insights/trends` (FastAPI) and `GET /api/insights/trends` (NestJS), `final` results only. **Last part of Phase 5** | 📝 written, **tests not run yet** | [61 Trends](docs/lessons/61-trends.md) |
+| `POST /api/uploads/:id/confirm`: chosen results `final`, the others `cancelled`, once | ✅ tests pass | [60 Confirming](docs/lessons/60-confirming-results.md) |
+| `POST /insights/trends` (FastAPI) and `GET /api/insights/trends` (NestJS), `final` results only. **Last part of Phase 5** | ✅ tests pass | [61 Trends](docs/lessons/61-trends.md) |
 
 ## 3. What's NOT done yet
 
@@ -108,7 +108,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Everything up to Lesson 55 is committed; Phase 4 is done** (Farhan ran all tests and the seed on 2026-12-24: all passed). Lessons 56–57 are committed too (38 pytest tests passed on 2026-12-24). Lessons 58–59 passed all tests on 2026-12-24 (679 unit, 170 e2e). Lessons 60–61 are unchecked until Farhan reports the output.
+**Everything up to Lesson 55 is committed; Phase 4 is done** (Farhan ran all tests and the seed on 2026-12-24: all passed). Lessons 56–57 are committed too (38 pytest tests passed on 2026-12-24). Lessons 58–59 passed all tests on 2026-12-24 (679 unit, 170 e2e). Lessons 60–61 too (693 unit, 175 e2e, 54 pytest).
 
 **Never tried for real:** a PDF through NestJS → queue → FastAPI. The e2e tests replace FastAPI. Farhan wants to try it with the frontend (Phase 6). The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17.
 

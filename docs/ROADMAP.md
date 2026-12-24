@@ -83,8 +83,8 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 - [x] Upload endpoint in NestJS + `UploadJob` model
 - [x] `lab-report` queue + processor that calls FastAPI
 - [x] FastAPI v1 rule-based parsing with LOINC map
-- [ ] Review/confirm flow (`preliminary` → `final`)
-- [ ] `/insights/trends` endpoint + NestJS proxy
+- [x] Review/confirm flow (`preliminary` → `final`)
+- [x] `/insights/trends` endpoint + NestJS proxy
 - [x] pytest for parser with fake fixture reports
 
 ## Phase 6: Frontend (week 9–10)
@@ -104,4 +104,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 5** (FastAPI service): the FastAPI skeleton and parser are done (Lessons 56–57); so are the upload endpoint and the `lab-report` queue (Lessons 58–59); the confirm flow and trends are written (Lessons 60–61), to be ticked when the tests pass. After that: Phase 6, the frontend. Phase 4 is done (Lessons 40–55).
+**Phase 6** (Frontend): not started; next step: the Next.js app in `apps/web` (Lesson 62). Phase 5 is done (Lessons 56–61).
