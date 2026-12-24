@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState } from 'react';
-import { Button, ErrorList, Field, SelectField } from '@/components/form';
+import { Button, ErrorList, Field } from '@/components/form';
+import { GenderField } from '@/components/gender-field';
 import { register } from '../actions';
 
 export function RegisterForm({ today }: { today: string }) {
@@ -34,23 +35,7 @@ export function RegisterForm({ today }: { today: string }) {
         defaultValue={values?.birthDate}
         required
       />
-      {/* key: React resets a form after its action, and a select then forgets
-          a new defaultValue. Another key makes a fresh select. */}
-      <SelectField
-        key={values?.gender}
-        label="Gender"
-        name="gender"
-        defaultValue={values?.gender ?? ''}
-        required
-      >
-        <option value="" disabled>
-          Choose…
-        </option>
-        <option value="female">Female</option>
-        <option value="male">Male</option>
-        <option value="other">Other</option>
-        <option value="unknown">Prefer not to say</option>
-      </SelectField>
+      <GenderField value={values?.gender} />
       <Field
         label="Email"
         name="email"

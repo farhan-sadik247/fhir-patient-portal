@@ -13,6 +13,7 @@ const MENU: Record<User['role'], { href: string; label: string }[]> = {
     { href: '/prescriptions', label: 'Prescriptions' },
     { href: '/results', label: 'Results' },
     { href: '/uploads', label: 'Lab reports' },
+    { href: '/profile', label: 'Profile' },
   ],
   practitioner: [{ href: '/dashboard', label: 'Dashboard' }],
   admin: [{ href: '/dashboard', label: 'Dashboard' }],
