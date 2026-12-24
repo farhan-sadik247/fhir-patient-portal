@@ -2,10 +2,11 @@ import type { Appointment } from '@medplum/fhirtypes';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { ActionButton } from '@/components/action-button';
 import { addDays, formatDayWithName, formatTime, today } from '@/lib/dates';
 import { doctorIdOf, doctorNames, searchFhir } from '@/lib/fhir';
 import { requireRole } from '@/lib/user';
-import { CancelButton } from './cancel-button';
+import { cancelAppointment } from './actions';
 
 export const metadata: Metadata = { title: 'My appointments' };
 
@@ -40,7 +41,7 @@ export default async function AppointmentsPage() {
     .reverse();
   const names = await doctorNames([...coming, ...others].map(doctorIdOf));
   const nameFor = (a: Appointment) =>
-    names.get(doctorIdOf(a) ?? '') ?? 'Unknown doctor';
+    names.get(doctorIdOf(a)) ?? 'Unknown doctor';
 
   return (
     <div className="max-w-2xl space-y-8">
@@ -61,7 +62,13 @@ export default async function AppointmentsPage() {
               appointment={appointment}
               doctor={nameFor(appointment)}
             >
-              <CancelButton appointmentId={appointment.id ?? ''} />
+              <ActionButton
+                action={cancelAppointment.bind(null, appointment.id ?? '')}
+                question="Do you want to cancel this appointment?"
+                tone="danger"
+              >
+                Cancel
+              </ActionButton>
             </AppointmentCard>
           ))}
         </ul>

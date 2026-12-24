@@ -2,6 +2,8 @@ import 'server-only';
 import type {
   Appointment,
   Bundle,
+  HumanName,
+  Patient,
   Practitioner,
   Resource,
 } from '@medplum/fhirtypes';
@@ -22,12 +24,20 @@ export async function searchFhir<T extends Resource>(
 
 /** 'Dr. Nusrat Karim' */
 export function doctorName(doctor?: Practitioner): string {
-  const name = doctor?.name?.[0];
-  return (
-    [...(name?.prefix ?? []), ...(name?.given ?? []), name?.family]
-      .filter(Boolean)
-      .join(' ') || 'Unknown doctor'
-  );
+  return fullName(doctor?.name?.[0]) || 'Unknown doctor';
+}
+
+/** 'Rahim Hossain' */
+export function patientName(patient?: Patient): string {
+  const names = patient?.name;
+  const official = names?.find(({ use }) => use === 'official');
+  return fullName(official ?? names?.[0]) || 'Unknown patient';
+}
+
+function fullName(name?: HumanName): string {
+  return [...(name?.prefix ?? []), ...(name?.given ?? []), name?.family]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** ('Practitioner/123', 'Practitioner') → '123' */
@@ -42,27 +52,47 @@ export function idIn(
 
 /** The doctor among the participants of an appointment. */
 export function doctorIdOf(appointment: Appointment): string | undefined {
-  return appointment.participant
-    .map(({ actor }) => idIn(actor?.reference, 'Practitioner'))
+  return participantId(appointment, 'Practitioner');
+}
+
+/** The patient among the participants of an appointment. */
+export function patientIdOf(appointment: Appointment): string | undefined {
+  return participantId(appointment, 'Patient');
+}
+
+function participantId({ participant }: Appointment, type: string) {
+  return participant
+    .map(({ actor }) => idIn(actor?.reference, type))
     .find((id) => id !== undefined);
 }
 
+/** The names of these doctors, by id. */
+export async function doctorNames(ids: (string | undefined)[]) {
+  const doctors = await findByIds<Practitioner>('Practitioner', ids);
+  return new Map(doctors.map((doctor) => [doctor.id, doctorName(doctor)]));
+}
+
+/** The names of these patients, by id. */
+export async function patientNames(ids: (string | undefined)[]) {
+  const patients = await findByIds<Patient>('Patient', ids);
+  return new Map(patients.map((patient) => [patient.id, patientName(patient)]));
+}
+
 /**
- * The names of these doctors, by id. Appointments and prescriptions have only
- * the id. One request for all, not one for each.
+ * Appointments, visits and prescriptions have only the id of a person. This
+ * is one request for all of them, not one for each.
  */
-export async function doctorNames(
-  doctorIds: (string | undefined)[],
-): Promise<Map<string, string>> {
-  const ids = new Set(doctorIds.filter((id) => id !== undefined));
-  if (ids.size === 0) {
-    return new Map();
+async function findByIds<T extends Patient | Practitioner>(
+  type: T['resourceType'],
+  ids: (string | undefined)[],
+): Promise<T[]> {
+  const known = new Set(ids.filter((id) => id !== undefined));
+  if (known.size === 0) {
+    return [];
   }
-  const { resources } = await searchFhir<Practitioner>('Practitioner', {
-    _id: [...ids].join(','), // a comma means "or"
+  const { resources } = await searchFhir<T>(type, {
+    _id: [...known].join(','), // a comma means "or"
     _count: '100',
   });
-  return new Map(
-    resources.map((doctor) => [doctor.id ?? '', doctorName(doctor)]),
-  );
+  return resources;
 }

@@ -33,9 +33,20 @@ export function formatTime(moment: string): string {
   return time.format(new Date(moment));
 }
 
+/** '2026-12-17T18:00:00Z' → '2026-12-18': the day in Dhaka. */
+export function dayOf(moment: string): string {
+  return isoDay.format(new Date(moment));
+}
+
 /** Today in Dhaka as YYYY-MM-DD, for date inputs. */
 export function today(): string {
   return isoDay.format(new Date());
+}
+
+/** ('1990-05-20', '2026-12-24') → 36. Compares text: '12-24' >= '05-20'. */
+export function ageOn(birthDate: string, day: string): number {
+  const years = Number(day.slice(0, 4)) - Number(birthDate.slice(0, 4));
+  return day.slice(5) < birthDate.slice(5) ? years - 1 : years;
 }
 
 /** ('2026-12-31', 1) → '2027-01-01'. Counts in UTC: every day has 24 hours. */

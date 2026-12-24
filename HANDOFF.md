@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-24
 **Current phase:** Phase 6 (Frontend). Phase 5 is done and its tests pass.
-**Next step:** try Lesson 66, then the practitioner pages (section 4)
+**Next step:** try Lessons 67–68, then Phase 7 (section 4)
 **Lesson links:** `docs/lessons/` is private (git-ignored since 2026-12-23), so links to it only work on Farhan's computer.
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
@@ -105,7 +105,9 @@ End of day: `docker compose down` (keeps your data).
 | `/uploads` and `/uploads/[id]`: upload, wait, review, confirm | ✅ works | [63 Upload and review](docs/lessons/63-upload-and-review.md) |
 | `/doctors`, `/doctors/[id]`, `/appointments`: find a doctor, free times, book, cancel; `lib/fhir.ts` unpacks Bundles | ✅ works | [64 Booking](docs/lessons/64-booking-appointments.md) |
 | `GET /api/uploads` (own list); `/dashboard`, `/prescriptions`, `/results`, `/results/[code]` with a hand-written SVG chart (`components/trend-chart.tsx`) | ✅ works | [65 Results and charts](docs/lessons/65-results-and-charts.md) |
-| `/profile`: read and update your own Patient; `lib/profile.ts` changes only the fields of the form and keeps the rest | 📝 written, types and lint clean, **page not tried yet** | [66 Profile](docs/lessons/66-profile.md) |
+| `/profile`: read and update your own Patient; `lib/profile.ts` changes only the fields of the form and keeps the rest | ✅ works | [66 Profile](docs/lessons/66-profile.md) |
+| Doctor: `/schedule`, `/patients`, `/patients/[id]` and its result history; shared parts in `components/` | 📝 written, types and lint clean, **pages not tried yet** | [67 Schedule and patients](docs/lessons/67-doctor-schedule-and-patients.md) |
+| Doctor: `/visits/[id]`: start (also a walk-in), add results and prescriptions, finish; `lib/records.ts` turns forms into FHIR | 📝 written, output checked against the API schemas, **pages not tried yet** | [68 Recording a visit](docs/lessons/68-recording-a-visit.md) |
 
 ## 3. What's NOT done yet
 
@@ -149,8 +151,9 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 Farhan wants **two or three parts per session, built in one go**, and **runs all commands**. They know Next.js well: explain less there.
 
-- Lesson 67: practitioner pages, part 1: today's appointments and the patient view.
-- Lesson 68: part 2: record encounter / prescription / result.
+- Phase 7 (see the roadmap).
+- Not in the web app yet: stopping a prescription (exercise in Lesson 68), correcting a result, admin pages.
+- The seed has no appointment for today: book one as a patient to try the schedule.
 - `PUT /fhir/Patient` has no version check (`If-Match`), so two saves at the same moment: the last one wins. Exercise in Lesson 66.
 - `apps/web` has no automated tests yet. Decide: Playwright for the main flows?
 

@@ -3,8 +3,8 @@ import type { Observation, Quantity } from '@medplum/fhirtypes';
 /** Blood pressure is one result with two numbers. */
 export const BLOOD_PRESSURE = '85354-9';
 export const PRESSURE_PARTS = [
-  { code: '8480-6', name: 'Systolic (upper value)' },
-  { code: '8462-4', name: 'Diastolic (lower value)' },
+  { code: '8480-6', short: 'Systolic', name: 'Systolic (upper value)' },
+  { code: '8462-4', short: 'Diastolic', name: 'Diastolic (lower value)' },
 ];
 
 /** Units as people know them from their report. Others are shown as they are. */

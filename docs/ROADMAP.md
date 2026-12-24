@@ -89,11 +89,11 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Phase 6: Frontend (week 9–10)
 - [x] Next.js app with Tailwind, auth (token in httpOnly cookie, set by a Server Action)
-- [ ] Patient: dashboard, profile, book appointment, my appointments, prescriptions, results, upload
+- [x] Patient: dashboard, profile, book appointment, my appointments, prescriptions, results, upload
   - [x] Upload and review
   - [x] Find a doctor, book, my appointments, cancel
   - [x] Dashboard, prescriptions, results
-  - [ ] Profile
+  - [x] Profile
 - [ ] Practitioner: today's appointments, patient view, record encounter / prescription / result
 - [x] Charts for trends
 
@@ -108,4 +108,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 6** (Frontend): the app, login, upload, booking, prescription and result pages are done (Lessons 62–65). The profile page is written (Lesson 66), to be ticked when it has been tried; next step: the practitioner pages (Lesson 67). Phase 5 is done (Lessons 56–61).
+**Phase 6** (Frontend): the app, login, upload, booking, prescription, result and profile pages are done (Lessons 62–66). The practitioner pages are written (Lessons 67–68), to be ticked when they have been tried. That is the last step of Phase 6; next is Phase 7. Phase 5 is done (Lessons 56–61).

@@ -1,6 +1,7 @@
 import type { Appointment, Patient } from '@medplum/fhirtypes';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { api } from '@/lib/api';
 import { formatDayWithName, formatTime, today } from '@/lib/dates';
@@ -14,6 +15,10 @@ export default async function DashboardPage() {
   const user = await requireUser();
   if (user.role === 'patient' && user.patientId) {
     return <PatientDashboard patientId={user.patientId} />;
+  }
+  // A doctor starts the day with the schedule.
+  if (user.role === 'practitioner') {
+    redirect('/schedule');
   }
   return (
     <div className="space-y-6">
@@ -86,7 +91,7 @@ async function NextAppointment({ appointment }: { appointment: Appointment }) {
       <p className="font-medium">
         {formatDayWithName(start)}, {formatTime(start)}
       </p>
-      <p>{names.get(doctorId ?? '') ?? 'Unknown doctor'}</p>
+      <p>{names.get(doctorId) ?? 'Unknown doctor'}</p>
       <CardLink href="/appointments">All appointments</CardLink>
     </>
   );
