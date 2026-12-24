@@ -1,0 +1,26 @@
+Invoice No : FAKE0001 Reg No : FAKE0002 Invoice Date : 05-11-2026 Delivery Date : 05-11-2026
+Patient's Name : TEST PATIENT (not a real person) Age : 40Y0M0D Sex : Female Specimen : Blood
+Hematology Report
+Test Name Result Unit Reference Range
+Haemoglobin(Hb) 12.9 g/dl Male:13-18, Female:11.5-16.5
+ESR 08 mm/1st hour Male:0-10, Female:0-20
+Total Counts
+White Blood Cells(WBC) 7400 /cumm 4,000 - 11,000 /cumm
+Total RBC Count 4.41 m/ul Male: 4.5-6.5, Female: 3.8-5.8 m/ul
+Total Platelet Count(PC) 265000 /cumm 1,50,000-4,00,000 /cumm
+Total Cir. Eosinophil Count(TEC) 148 /cumm 50 - 400 /cumm
+Differential Count
+Neutrophils 58 % 40 - 75%
+Lymphocytes 36 % 20-50%
+Monocytes 04 % 2-10%
+Eosinophils 02 % 1-6%
+Basophil 00 % 0-1 %
+Absolute Values/Indices
+HCT/PCV 38.9 % Male: 40-54%, Female: 37-47%
+MCV 88.2 fL 76-96 fl
+MCH 29.3 pg 27-32 pg
+MCHC 33.1 g/dL 29-34 g/dl
+RDW 13.1 % 10.0-16.0%
+PCT 0.260 % 0.20%-0.60%
+MPV 9.8 fl 7.0 -11.0 fl
+PDW 15.2 % 10 - 18 %
