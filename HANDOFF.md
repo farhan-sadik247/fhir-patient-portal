@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-24
 **Current phase:** Phase 6 (Frontend). Phase 5 is done and its tests pass.
-**Next step:** Phase 6, Lesson 62 (section 4). Phase 5 is done
+**Next step:** try Lesson 64 if not done yet, then Lesson 65 (section 4)
 **Lesson links:** `docs/lessons/` is private (git-ignored since 2026-12-23), so links to it only work on Farhan's computer.
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
@@ -101,6 +101,9 @@ End of day: `docker compose down` (keeps your data).
 | `lab-report` queue + `LabReportProcessor`; `InsightsClient` (`@nestjs/axios`); 4xx = `failed` at once, other errors 3 attempts | ✅ tests pass | [59 Calling FastAPI](docs/lessons/59-calling-fastapi-from-a-queue.md) |
 | `POST /api/uploads/:id/confirm`: chosen results `final`, the others `cancelled`, once | ✅ tests pass | [60 Confirming](docs/lessons/60-confirming-results.md) |
 | `POST /insights/trends` (FastAPI) and `GET /api/insights/trends` (NestJS), `final` results only. **Last part of Phase 5** | ✅ tests pass | [61 Trends](docs/lessons/61-trends.md) |
+| `apps/web`: Next.js 16 + Tailwind, starter files taken from `create-next-app` 16.5.3; login, register, logout, menu per role | ✅ works | [62 Next.js and login](docs/lessons/62-nextjs-and-login.md) |
+| `/uploads` and `/uploads/[id]`: upload, wait, review, confirm | ✅ works | [63 Upload and review](docs/lessons/63-upload-and-review.md) |
+| `/doctors`, `/doctors/[id]`, `/appointments`: find a doctor, free times, book, cancel; `lib/fhir.ts` unpacks Bundles | 📝 written, **not run yet** | [64 Booking](docs/lessons/64-booking-appointments.md) |
 
 ## 3. What's NOT done yet
 
@@ -110,7 +113,7 @@ Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the com
 
 **Everything up to Lesson 55 is committed; Phase 4 is done** (Farhan ran all tests and the seed on 2026-12-24: all passed). Lessons 56–57 are committed too (38 pytest tests passed on 2026-12-24). Lessons 58–59 passed all tests on 2026-12-24 (679 unit, 170 e2e). Lessons 60–61 too (693 unit, 175 e2e, 54 pytest).
 
-**Never tried for real:** a PDF through NestJS → queue → FastAPI. The e2e tests replace FastAPI. Farhan wants to try it with the frontend (Phase 6). The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17.
+**Tried for real on 2026-12-24:** a PDF through Next.js → NestJS → queue → FastAPI and back works. A real blood count gave 0 results, so the parser now knows 15 more tests (CBC, ESR), ranges by sex and commas in counts. Farhan reported that everything passed.
 
 ### Access to patients
 
@@ -144,19 +147,21 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 Farhan wants **two or three parts per session, built in one go**, and **runs all commands**. They know Next.js well: explain less there.
 
-- Lesson 62: Next.js app in `apps/web` with Tailwind.
-- Lesson 63: login, with the token in an httpOnly cookie (route handler).
-- Early on: the upload and review screen, to try the FastAPI flow for real.
+- Lesson 65: dashboard, prescriptions and results, with charts for trends.
+- `apps/web` has no automated tests yet. Decide: Playwright for the main flows?
+- There is no `GET /api/uploads` (list), so a patient who closes the tab loses the link to an upload.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - A patient can book two doctors at the same time.
-- A practitioner with `active: false` can still be booked.
+- A practitioner with `active: false` can still be booked through the API (the web app hides them).
 - Uploaded PDFs are kept forever; decide when to delete them.
 
 ## 5. Decisions made so far (and why)
 
 | Decision | Where recorded |
 |---|---|
+| The browser talks only to Next.js; token in an httpOnly cookie; plain Tailwind | [ADR-015](docs/DECISIONS.md), [Lesson 62](docs/lessons/62-nextjs-and-login.md) |
+| Review page: **nothing ticked at first**, so the patient really checks | [Lesson 63](docs/lessons/63-upload-and-review.md) |
 | Results the patient doesn't confirm become `cancelled`; doctors see `preliminary` ones already; trends use only `final` | [Lesson 60](docs/lessons/60-confirming-results.md), [61](docs/lessons/61-trends.md) |
 | Uploads: PDF only; the patient enters a **sample date**, used when the report has no clear one, stored as 00:00 in Dhaka | [Lesson 58](docs/lessons/58-uploading-files.md), [59](docs/lessons/59-calling-fastapi-from-a-queue.md) |
 | A 4xx from FastAPI is **not tried again**: the upload is `failed` with a reason | [Lesson 59](docs/lessons/59-calling-fastapi-from-a-queue.md) |
@@ -211,6 +216,9 @@ Farhan wants **two or three parts per session, built in one go**, and **runs all
 
 ## 6. Gotchas to remember
 
+- **`next dev` can write an `AGENTS.md`** into `apps/web`; `agentRules` and `agentUpgrade: false` in `next.config.ts` stop it (so no security reminders from Next: run `npm audit`). Don't commit it (ADR-009).
+- **Restart `uvicorn` after changing Python code** (or start it with `--reload`).
+- **Never use a real lab report** in fixtures or screenshots. Make a fake one with the same layout.
 - **The API needs `INSIGHTS_API_KEY`** (32+ characters, the same as in `services/insights/.env`), also for the e2e tests.
 - **Run `npm`/`npx` in `apps/api`, not the root.** If `npx` offers to install `prisma`, answer n: wrong folder.
 - **Python:** activate `.venv` in every new terminal (`source .venv/Scripts/activate` in Git Bash). FastAPI's `TestClient` needs `httpx2`, not `httpx`.

@@ -1,0 +1,3 @@
+# The rest (node_modules, .next, .env.local) is in the root .gitignore.
+next-env.d.ts
+.vercel

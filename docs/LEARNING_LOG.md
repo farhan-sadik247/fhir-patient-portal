@@ -115,6 +115,9 @@ Use this to revise before interviews.
 | 2026-12-24 | `HttpService` + `firstValueFrom`; temporary vs permanent errors in a job | | `apps/api/src/insights/insights.client.ts`, `src/uploads/uploads.service.ts` | `HttpClient` |
 | 2026-12-24 | Action endpoint; a throw in a transaction undoes the claim too | | `apps/api/src/uploads/uploads.service.ts` | Server Action |
 | 2026-12-24 | Proxy to another service, data minimization, 503 vs retry | | `apps/api/src/insights/trends.service.ts`, `services/insights/app/insights/trends.py` | `rewrites` in Next.js |
+| 2026-12-24 | BFF: the token in an httpOnly cookie, the browser talks only to Next.js | | `apps/web/lib/session.ts`, `lib/api.ts` | (Next.js) |
+| 2026-12-24 | Polling a background job with `router.refresh()` | | `apps/web/app/(portal)/uploads/[id]/refresh-while-waiting.tsx` | (Next.js) |
+| 2026-12-24 | Being a client of our own FHIR API: Bundles, `_id=a,b` instead of N+1, 409 for stale data | | `apps/web/lib/fhir.ts`, `app/(portal)/appointments/actions.ts` | (Next.js) |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

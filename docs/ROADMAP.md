@@ -88,8 +88,11 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 - [x] pytest for parser with fake fixture reports
 
 ## Phase 6: Frontend (week 9–10)
-- [ ] Next.js app with Tailwind, auth (token in httpOnly cookie via route handler)
+- [x] Next.js app with Tailwind, auth (token in httpOnly cookie, set by a Server Action)
 - [ ] Patient: dashboard, profile, book appointment, my appointments, prescriptions, results, upload
+  - [x] Upload and review
+  - [ ] Find a doctor, book, my appointments, cancel
+  - [ ] Dashboard, profile, prescriptions, results
 - [ ] Practitioner: today's appointments, patient view, record encounter / prescription / result
 - [ ] Charts for trends
 
@@ -104,4 +107,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 6** (Frontend): not started; next step: the Next.js app in `apps/web` (Lesson 62). Phase 5 is done (Lessons 56–61).
+**Phase 6** (Frontend): the app, login and the upload pages are done (Lessons 62–63). Booking is written (Lesson 64), to be ticked when it has been tried; next step: prescriptions and results (Lesson 65). Phase 5 is done (Lessons 56–61).

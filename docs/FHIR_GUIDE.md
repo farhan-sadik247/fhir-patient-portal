@@ -241,6 +241,23 @@ The seed data uses the first five. The lab-report parser (`services/insights/app
 | Triglycerides | 2571-8 | mg/dL |
 | Creatinine (serum) | 2160-0 | mg/dL |
 | TSH | 3016-3 | mIU/L |
+| White blood cells | 26464-8 | /uL |
+| Red blood cells | 26453-1 | 10*6/uL |
+| Platelets | 26515-7 | /uL |
+| Eosinophils (count) | 26449-9 | /uL |
+| Neutrophils | 26511-6 | % |
+| Lymphocytes | 26478-8 | % |
+| Monocytes | 26485-3 | % |
+| Eosinophils | 26450-7 | % |
+| Basophils | 30180-4 | % |
+| MCV | 30428-7 | fL |
+| MCH | 28539-5 | pg |
+| MCHC | 28540-3 | g/dL |
+| RDW | 30385-9 | % |
+| MPV | 28542-9 | fL |
+| ESR | 30341-2 | mm/h |
+
+Not supported on purpose: hematocrit, PCT and PDW. We found no code that surely fits what reports print.
 
 Add more only after checking the code on https://loinc.org.
 
