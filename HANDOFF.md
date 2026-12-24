@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-24
 **Current phase:** Phase 6 (Frontend). Phase 5 is done and its tests pass.
-**Next step:** try Lessons 67–68, then Phase 7 (section 4)
+**Next step:** click through the doctor pages (Lessons 67–68, steps in section 4) and tick them in the roadmap. Then Phase 7, Lesson 69: GitHub Actions
 **Lesson links:** `docs/lessons/` is private (git-ignored since 2026-12-23), so links to it only work on Farhan's computer.
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
@@ -119,6 +119,8 @@ Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the com
 
 **Tried for real on 2026-12-24:** a PDF through Next.js → NestJS → queue → FastAPI and back works. A real blood count gave 0 results, so the parser now knows 15 more tests (CBC, ESR), ranges by sex and commas in counts. Farhan reported that everything passed.
 
+**Lessons 62–68 (the web app) are committed and pushed.** Farhan reported 62–66 as passed. 67–68 were committed before anyone confirmed trying the pages.
+
 ### Access to patients
 
 The old gap (practitioners could read every patient) was closed in Lesson 37. What remains by design: a practitioner who knows a patient's id can record a walk-in and then read that patient. The encounter shows who did it. Think about an audit log before deploying.
@@ -147,17 +149,21 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 ---
 
-## 4. Next step in detail: Phase 6, the frontend
+## 4. Next step in detail: finish Phase 6, start Phase 7
 
 Farhan wants **two or three parts per session, built in one go**, and **runs all commands**. They know Next.js well: explain less there.
 
-- Phase 7 (see the roadmap).
+- **Try the doctor pages.** Four things must run: `docker compose up -d postgres redis`, the API (3001), FastAPI (8000, only for charts and uploads) and the web app (3000). "The server is not reachable" means that the API is not running.
+  1. As Rahim, book a time for today with Dr. Nusrat Karim (or use the walk-in button on Rahim's page).
+  2. As Dr. Nusrat, start the visit, add a blood pressure and a prescription. 98.6 as a temperature must be refused.
+  3. Finish the visit. The schedule says "Completed", and Rahim sees the result and the prescription.
+- **Then Phase 7.** Suggested order: Lesson 69 GitHub Actions (light for the laptop), Lesson 70 Dockerfiles. Farhan has not confirmed this order yet.
 - Not in the web app yet: stopping a prescription (exercise in Lesson 68), correcting a result, admin pages.
 - The seed has no appointment for today: book one as a patient to try the schedule.
 - `PUT /fhir/Patient` has no version check (`If-Match`), so two saves at the same moment: the last one wins. Exercise in Lesson 66.
 - `apps/web` has no automated tests yet. Decide: Playwright for the main flows?
 
-**Open questions (nothing is wrong, but decide before the frontend):**
+**Open questions (nothing is wrong, but decide before deploying):**
 - A patient can book two doctors at the same time.
 - A practitioner with `active: false` can still be booked through the API (the web app hides them).
 - Uploaded PDFs are kept forever; decide when to delete them.
