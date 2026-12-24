@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-24
 **Current phase:** Phase 5 (FastAPI service). Phase 4 is done and its tests pass.
-**Next step:** run the tests of Lessons 56–57 if not done yet, then Lesson 58 (section 4)
+**Next step:** run the tests of Lessons 60–61 if not done yet, then Phase 6 (section 4)
 **Lesson links:** `docs/lessons/` is private (git-ignored since 2026-12-23), so links to it only work on Farhan's computer.
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
@@ -95,8 +95,12 @@ End of day: `docker compose down` (keeps your data).
 | BullMQ `reminders` queue; the cron job calls `queueDue()` of both reminder services; job ids prevent duplicates; tests use Redis prefix `test`, the app `portal` | ✅ committed | [53 Queue](docs/lessons/53-queue.md) |
 | `ReminderProcessor` → `send()`: claim, `Notifier` (log line), claim given back on failure; 3 attempts; worker off in tests | ✅ committed | [54 Processor](docs/lessons/54-processor-and-retries.md) |
 | Appointment reminders 24 h and 1 h before: `AppointmentReminder` holds only sent ones; index `[status, start]`. Migration `add_appointment_reminder` is made by Farhan. **Last part of Phase 4** | ✅ committed | [55 Appointment reminders](docs/lessons/55-appointment-reminders.md) |
-| `services/insights`: FastAPI app, `/health`, `X-API-Key` check, settings checked at startup | 📝 written, **tests not run yet** | [56 FastAPI skeleton](docs/lessons/56-fastapi-skeleton.md) |
-| `POST /parse/lab-report`: text PDF → `preliminary` Observation drafts for 8 tests; unclear lines go to `unmatched` | 📝 written, **tests not run yet** | [57 Parsing](docs/lessons/57-parsing-lab-reports.md) |
+| `services/insights`: FastAPI app, `/health`, `X-API-Key` check, settings checked at startup | ✅ committed | [56 FastAPI skeleton](docs/lessons/56-fastapi-skeleton.md) |
+| `POST /parse/lab-report`: text PDF → `preliminary` Observation drafts for 8 tests; unclear lines go to `unmatched` | ✅ committed | [57 Parsing](docs/lessons/57-parsing-lab-reports.md) |
+| `POST /api/uploads/lab-report` (202) and `GET /api/uploads/:id`; `UploadJob` table, `Observation.uploadJobId`; `FileStorage` (`apps/api/uploads/`, git-ignored). Migration `add_upload_job` is made by Farhan | ✅ tests pass | [58 Uploads](docs/lessons/58-uploading-files.md) |
+| `lab-report` queue + `LabReportProcessor`; `InsightsClient` (`@nestjs/axios`); 4xx = `failed` at once, other errors 3 attempts | ✅ tests pass | [59 Calling FastAPI](docs/lessons/59-calling-fastapi-from-a-queue.md) |
+| `POST /api/uploads/:id/confirm`: chosen results `final`, the others `cancelled`, once | 📝 written, **tests not run yet** | [60 Confirming](docs/lessons/60-confirming-results.md) |
+| `POST /insights/trends` (FastAPI) and `GET /api/insights/trends` (NestJS), `final` results only. **Last part of Phase 5** | 📝 written, **tests not run yet** | [61 Trends](docs/lessons/61-trends.md) |
 
 ## 3. What's NOT done yet
 
@@ -104,7 +108,9 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Everything up to Lesson 55 is committed; Phase 4 is done** (Farhan ran all tests and the seed on 2026-12-24: all passed). Lessons 56–57 are uncommitted and unchecked until Farhan reports the `pytest` output; then tick "skeleton", "rule-based parsing" and "pytest" in the roadmap. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17.
+**Everything up to Lesson 55 is committed; Phase 4 is done** (Farhan ran all tests and the seed on 2026-12-24: all passed). Lessons 56–57 are committed too (38 pytest tests passed on 2026-12-24). Lessons 58–59 passed all tests on 2026-12-24 (679 unit, 170 e2e). Lessons 60–61 are unchecked until Farhan reports the output.
+
+**Never tried for real:** a PDF through NestJS → queue → FastAPI. The e2e tests replace FastAPI. Farhan wants to try it with the frontend (Phase 6). The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17.
 
 ### Access to patients
 
@@ -134,23 +140,26 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 ---
 
-## 4. Next step in detail: Phase 5, the FastAPI service
+## 4. Next step in detail: Phase 6, the frontend
 
-Farhan wants **two or three parts per session, built in one go**, and **runs all commands**. FastAPI is new to them.
+Farhan wants **two or three parts per session, built in one go**, and **runs all commands**. They know Next.js well: explain less there.
 
-- Lesson 58: upload endpoint in NestJS (Multer) and the `UploadJob` table.
-- Then: the `lab-report` queue and a processor that calls FastAPI. Don't retry a 4xx. `INSIGHTS_URL` and `INSIGHTS_API_KEY` go into `apps/api/.env`.
-- The drafts have only a day (or no date) in `effectiveDateTime`; `observationSchema` wants a time and a zone. Decide this when saving them.
-- The patient confirming a `preliminary` result belongs to the uploads in Phase 5.
+- Lesson 62: Next.js app in `apps/web` with Tailwind.
+- Lesson 63: login, with the token in an httpOnly cookie (route handler).
+- Early on: the upload and review screen, to try the FastAPI flow for real.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - A patient can book two doctors at the same time.
 - A practitioner with `active: false` can still be booked.
+- Uploaded PDFs are kept forever; decide when to delete them.
 
 ## 5. Decisions made so far (and why)
 
 | Decision | Where recorded |
 |---|---|
+| Results the patient doesn't confirm become `cancelled`; doctors see `preliminary` ones already; trends use only `final` | [Lesson 60](docs/lessons/60-confirming-results.md), [61](docs/lessons/61-trends.md) |
+| Uploads: PDF only; the patient enters a **sample date**, used when the report has no clear one, stored as 00:00 in Dhaka | [Lesson 58](docs/lessons/58-uploading-files.md), [59](docs/lessons/59-calling-fastapi-from-a-queue.md) |
+| A 4xx from FastAPI is **not tried again**: the upload is `failed` with a reason | [Lesson 59](docs/lessons/59-calling-fastapi-from-a-queue.md) |
 | Parser: **fewer, but correct**. The whole line must be understood, units are never converted, only a collection date counts (day first); everything else goes to `unmatched` | [Lesson 57](docs/lessons/57-parsing-lab-reports.md) |
 | Python **3.12** in `.venv`, exact versions; text PDFs only (no OCR yet) | [Lesson 56](docs/lessons/56-fastapi-skeleton.md) |
 | Appointment reminders are **calculated by the cron job**, not scheduled at booking: cancelling and moving need no extra code. Booked less than 24 h ahead: the 24 h reminder is still sent if it is under 1 hour late | [Lesson 55](docs/lessons/55-appointment-reminders.md) |
@@ -202,6 +211,7 @@ Farhan wants **two or three parts per session, built in one go**, and **runs all
 
 ## 6. Gotchas to remember
 
+- **The API needs `INSIGHTS_API_KEY`** (32+ characters, the same as in `services/insights/.env`), also for the e2e tests.
 - **Run `npm`/`npx` in `apps/api`, not the root.** If `npx` offers to install `prisma`, answer n: wrong folder.
 - **Python:** activate `.venv` in every new terminal (`source .venv/Scripts/activate` in Git Bash). FastAPI's `TestClient` needs `httpx2`, not `httpx`.
 - **npm 10 crashes** when adding packages to this project (`Cannot read properties of null (reading 'edgesOut')`). Use `npx npm@11 install <pkg>` (that's what we did for `@nestjs/config`, `zod` and Prisma), or upgrade once with `npm install -g npm@11`.

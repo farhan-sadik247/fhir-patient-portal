@@ -7,6 +7,7 @@ describe('validateEnv', () => {
     REDIS_HOST: 'localhost',
     REDIS_PORT: '6379',
     JWT_SECRET: 'a'.repeat(32),
+    INSIGHTS_API_KEY: 'b'.repeat(32),
   };
 
   it('accepts a valid env and turns number strings into numbers', () => {
@@ -49,6 +50,12 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...validEnv, JWT_SECRET: 'short' })).toThrow(
       /JWT_SECRET/,
     );
+  });
+
+  it('throws when INSIGHTS_API_KEY is missing', () => {
+    const { INSIGHTS_API_KEY: _key, ...rest } = validEnv;
+
+    expect(() => validateEnv(rest)).toThrow(/INSIGHTS_API_KEY/);
   });
 
   it('defaults JWT_EXPIRES_IN to 1h and rejects other formats', () => {

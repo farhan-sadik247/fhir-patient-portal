@@ -35,7 +35,7 @@ docker compose up -d postgres redis
 
 # 2. API
 cd apps/api
-cp .env.example .env
+cp .env.example .env     # then set JWT_SECRET and INSIGHTS_API_KEY (the same as in step 4)
 npm install
 npx prisma migrate dev
 npm run seed             # fake users, e.g. admin@portal.test (password: SEED_PASSWORD in .env)

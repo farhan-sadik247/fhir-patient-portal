@@ -22,13 +22,13 @@ services/insights/
 │   ├── security.py          # X-API-Key check
 │   ├── routers/
 │   │   ├── parse.py
-│   │   └── insights.py      # later
+│   │   └── insights.py
 │   ├── parsing/
 │   │   ├── extract_text.py  # pdf → text (pdfplumber); image → text (OCR) later
 │   │   ├── lab_values.py    # find test names, values, units, ranges
 │   │   ├── loinc_map.py     # test name aliases → LOINC code and unit
 │   │   └── drafts.py        # values → FHIR Observation drafts
-│   ├── insights/            # later
+│   ├── insights/
 │   │   └── trends.py
 │   └── schemas.py           # pydantic models (Observation draft, etc.)
 ├── tests/
@@ -70,17 +70,24 @@ Response:
 - Errors: **413** too large, **415** not a PDF, **422** damaged, locked, too many pages or no text (a scan). Trying again doesn't help.
 
 ### `POST /insights/trends`
-Request: `{ "code": "1558-6", "observations": [ ...FHIR Observations... ] }`
+Request: `{ "code": "1558-6", "observations": [ ... ] }`. Of each Observation only `effectiveDateTime` (with a time zone), `valueQuantity` and `referenceRange` are used, and NestJS sends nothing else.
+
 Response:
 ```json
 {
   "code": "1558-6",
-  "points": [{ "date": "2026-10-01", "value": 96 }, { "date": "2026-12-18", "value": 108 }],
+  "unit": "mg/dL",
+  "points": [{ "date": "2026-10-01T03:00:00Z", "value": 96 }, { "date": "2026-12-17T18:00:00Z", "value": 108 }],
   "direction": "rising",
   "outOfRangeCount": 1,
-  "summary": "Fasting glucose has risen over the last 2 readings and the latest is above the reference range."
+  "skippedCount": 0,
+  "summary": "Over the last 2 readings the value went up: from 96 to 108 mg/dL. The latest reading is above its reference range."
 }
 ```
+
+- `direction`: `rising`, `falling`, `stable` (5 % or less) or `unknown` (fewer than 2 readings), from the last 3 readings.
+- `skippedCount`: readings in another unit than the newest one.
+- The summary describes the numbers. It never gives medical advice.
 
 ### `GET /health`
 `{ "status": "ok" }`. No API key needed.

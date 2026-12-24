@@ -111,6 +111,10 @@ Use this to revise before interviews.
 | 2026-12-23 | Calculate instead of store; composite primary key as the claim | | `apps/api/src/reminders/appointment-reminders.service.ts` | `computed()` instead of a second signal |
 | 2026-12-24 | FastAPI app, dependency as a guard (`Depends`), Pydantic settings, virtual environment | | `services/insights/app/main.py`, `security.py`, `config.py` | Route handlers + Zod; `node_modules` |
 | 2026-12-24 | File upload checks, `def` vs `async def`, strict parsing (`fullmatch`) | | `services/insights/app/routers/parse.py`, `parsing/lab_values.py` | `FormData`; blocking the event loop |
+| 2026-12-24 | File upload (`FileInterceptor`, Multer), custom pipe, 202 Accepted | | `apps/api/src/uploads/uploads.controller.ts`, `parse-pdf.pipe.ts` | `FormData`; an Angular pipe, but for input |
+| 2026-12-24 | `HttpService` + `firstValueFrom`; temporary vs permanent errors in a job | | `apps/api/src/insights/insights.client.ts`, `src/uploads/uploads.service.ts` | `HttpClient` |
+| 2026-12-24 | Action endpoint; a throw in a transaction undoes the claim too | | `apps/api/src/uploads/uploads.service.ts` | Server Action |
+| 2026-12-24 | Proxy to another service, data minimization, 503 vs retry | | `apps/api/src/insights/trends.service.ts`, `services/insights/app/insights/trends.py` | `rewrites` in Next.js |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

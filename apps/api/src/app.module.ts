@@ -24,6 +24,8 @@ import { MedicationRequestModule } from './fhir/medication-request/medication-re
 import { ObservationModule } from './fhir/observation/observation.module.js';
 import { RemindersModule } from './reminders/reminders.module.js';
 import { SlotsModule } from './slots/slots.module.js';
+import { InsightsModule } from './insights/insights.module.js';
+import { UploadsModule } from './uploads/uploads.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
 import { RolesGuard } from './auth/roles.guard.js';
@@ -77,6 +79,10 @@ import {
     RemindersModule,
     // /api/practitioners/:id/slots
     SlotsModule,
+    // /api/uploads: lab reports, read by the FastAPI service
+    UploadsModule,
+    // /api/insights/trends
+    InsightsModule,
     // /api/auth/register, /api/auth/login, /api/auth/me
     AuthModule,
     // /api/admin/practitioners

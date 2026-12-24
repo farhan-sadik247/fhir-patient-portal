@@ -1,7 +1,7 @@
 from fastapi import Depends, FastAPI
 
 from app.config import get_settings
-from app.routers import parse
+from app.routers import insights, parse
 from app.security import require_api_key
 
 # Fail now if a variable is missing, not at the first request.
@@ -9,8 +9,9 @@ get_settings()
 
 app = FastAPI(title="Insights service", version="0.1.0")
 
-# Every route in this router needs the API key.
+# Every route in these routers needs the API key.
 app.include_router(parse.router, dependencies=[Depends(require_api_key)])
+app.include_router(insights.router, dependencies=[Depends(require_api_key)])
 
 
 @app.get("/health")

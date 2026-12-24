@@ -12,6 +12,9 @@ coverage/
 # Prisma Client, generated from prisma/schema.prisma by `npx prisma generate`
 apps/api/src/generated/
 
+# Uploaded lab reports: health data, never commit
+apps/api/uploads/
+
 # Environment files (secrets). Keep .env.example committed.
 .env
 .env.*

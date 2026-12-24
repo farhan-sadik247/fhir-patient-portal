@@ -96,6 +96,8 @@ patient/
 5. NestJS saves them with status `preliminary` and marks the job `needs_review`.
 6. Patient reviews and confirms; status becomes `final`.
 
+If FastAPI is down, the job is tried 3 times. If it refuses the file (4xx), the upload is `failed` at once, with a reason. A result gets the report's collection date, or else the `sampleDate` the patient entered, as the start of that day in Dhaka.
+
 ## Environment variables (apps/api/.env)
 
 ```

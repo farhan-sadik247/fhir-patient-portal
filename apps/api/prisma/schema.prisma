@@ -53,6 +53,7 @@ model Patient {
   encounters         Encounter[]
   medicationRequests MedicationRequest[]
   observations       Observation[]
+  uploadJobs         UploadJob[]
 
   // Range searches on birthdate (ge/le) can use this index.
   // No index on family/given: a "contains" search (ILIKE '%hoss%') can't use a
@@ -214,9 +215,15 @@ model Observation {
   encounterId String?       @db.Uuid
   encounter   Encounter?    @relation(fields: [encounterId], references: [id], onDelete: Restrict)
 
+  // Optional: the uploaded lab report it was read from.
+  uploadJobId String?    @db.Uuid
+  uploadJob   UploadJob? @relation(fields: [uploadJobId], references: [id], onDelete: Restrict)
+
   // For a chart: "this patient's fasting sugar over time". Fixed values first
   // (patient, code), the one we sort by last.
   @@index([patientId, code, effectiveDate])
+  // "The results of this upload". A foreign key gets no index by itself.
+  @@index([uploadJobId])
 }
 
 // ─── Reminders ───────────────────────────────────────────────────────────────
@@ -250,6 +257,33 @@ model AppointmentReminder {
   // The primary key is the pair: one appointment, one reminder per moment.
   // A moved appointment has other moments, so it is reminded again.
   @@id([appointmentId, dueAt])
+}
+
+// ─── Uploads ─────────────────────────────────────────────────────────────────
+
+enum UploadStatus {
+  pending // waits in the queue
+  processing // being read (or waiting for the next attempt)
+  needs_review // results are saved, the patient must check them
+  confirmed // checked by the patient
+  failed // see `error`
+}
+
+// One uploaded lab report. The file itself is not in the database.
+model UploadJob {
+  id         String       @id @default(uuid()) @db.Uuid
+  status     UploadStatus @default(pending)
+  fileName   String // made by us: "<id>.pdf"
+  sampleDate DateTime     @db.Date // as the patient entered it
+  error      String? // for the patient to read
+  unmatched  String[] // lines that could not be read
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  patientId String  @db.Uuid
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  observations Observation[]
 }
 
 // ─── Accounts ────────────────────────────────────────────────────────────────

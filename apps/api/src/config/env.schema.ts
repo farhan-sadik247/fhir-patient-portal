@@ -30,6 +30,13 @@ export const envSchema = z.object({
       error: 'use a positive whole number plus s, m, h or d, e.g. 1h',
     })
     .default('1h'),
+  // The FastAPI service (services/insights) and the secret we share with it.
+  INSIGHTS_URL: z.url().default('http://localhost:8000'),
+  INSIGHTS_API_KEY: z.string().min(32, {
+    error: 'must be the same key as in services/insights/.env',
+  }),
+  // Where uploaded files are kept. Relative to apps/api.
+  UPLOAD_DIR: z.string().min(1).default('./uploads'),
 });
 
 /** The TypeScript type of the validated config, inferred from the schema. */

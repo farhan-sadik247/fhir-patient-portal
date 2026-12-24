@@ -177,12 +177,13 @@ model Observation {
   encounterId String?       @db.Uuid
   encounter   Encounter?    @relation(fields: [encounterId], references: [id], onDelete: Restrict)
 
-  uploadJobId String? // added in Phase 5
-  uploadJob   UploadJob? @relation(fields: [uploadJobId], references: [id])
+  uploadJobId String?    @db.Uuid // the lab report it was read from
+  uploadJob   UploadJob? @relation(fields: [uploadJobId], references: [id], onDelete: Restrict)
 
   // For a chart: "this patient's fasting sugar over time". Fixed values first
   // (patient, code), the one we sort by last.
   @@index([patientId, code, effectiveDate])
+  @@index([uploadJobId])
 }
 
 // ---------- Non-FHIR support tables ----------
@@ -212,22 +213,26 @@ model AppointmentReminder {
 }
 
 enum UploadStatus {
-  PENDING
-  PROCESSING
-  NEEDS_REVIEW
-  CONFIRMED
-  FAILED
+  pending // waits in the queue
+  processing // being read (or waiting for the next attempt)
+  needs_review // results are saved, the patient must check them
+  confirmed // checked by the patient
+  failed // see `error`
 }
 
+// One uploaded lab report. The file itself is not in the database.
 model UploadJob {
-  id           String       @id @default(uuid())
-  patientId    String
-  filePath     String
-  mimeType     String
-  status       UploadStatus @default(PENDING)
-  error        String?
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  id         String       @id @default(uuid()) @db.Uuid
+  status     UploadStatus @default(pending)
+  fileName   String // made by us: "<id>.pdf"
+  sampleDate DateTime     @db.Date // as the patient entered it
+  error      String? // for the patient to read
+  unmatched  String[] // lines that could not be read
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  patientId String  @db.Uuid
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
 
   observations Observation[]
 }

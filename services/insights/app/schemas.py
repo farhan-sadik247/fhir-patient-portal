@@ -1,8 +1,8 @@
-"""The JSON we send back. Field names are FHIR's, so camelCase."""
+"""The JSON we receive and send. Field names are FHIR's, so camelCase."""
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel, Field
 
 
 class Coding(BaseModel):
@@ -55,3 +55,34 @@ class LabReportResult(BaseModel):
     unmatched: list[str]
     # The share of result lines we could read, from 0 to 1.
     confidence: float
+
+
+class TrendObservation(BaseModel):
+    """The parts of an Observation that a trend needs. Others are ignored."""
+
+    # Aware = with a time zone. Without one, two moments can't be compared.
+    effectiveDateTime: AwareDatetime
+    valueQuantity: Quantity
+    referenceRange: list[ReferenceRange] | None = None
+
+
+class TrendRequest(BaseModel):
+    code: str
+    observations: list[TrendObservation] = Field(max_length=1000)
+
+
+class TrendPoint(BaseModel):
+    date: AwareDatetime
+    value: float
+
+
+class TrendResult(BaseModel):
+    code: str
+    # Of all points. None if there are no points.
+    unit: str | None
+    points: list[TrendPoint]
+    direction: Literal["rising", "falling", "stable", "unknown"]
+    outOfRangeCount: int
+    # Readings left out, because they have another unit than the newest one.
+    skippedCount: int
+    summary: str
