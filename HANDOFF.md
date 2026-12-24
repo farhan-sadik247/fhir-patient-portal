@@ -2,7 +2,7 @@
 
 **Last session:** 2026-12-24
 **Current phase:** Phase 6 (Frontend). Phase 5 is done and its tests pass.
-**Next step:** try Lesson 64 if not done yet, then Lesson 65 (section 4)
+**Next step:** run and try Lesson 65, then the profile and practitioner pages (section 4)
 **Lesson links:** `docs/lessons/` is private (git-ignored since 2026-12-23), so links to it only work on Farhan's computer.
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
@@ -103,7 +103,8 @@ End of day: `docker compose down` (keeps your data).
 | `POST /insights/trends` (FastAPI) and `GET /api/insights/trends` (NestJS), `final` results only. **Last part of Phase 5** | ✅ tests pass | [61 Trends](docs/lessons/61-trends.md) |
 | `apps/web`: Next.js 16 + Tailwind, starter files taken from `create-next-app` 16.5.3; login, register, logout, menu per role | ✅ works | [62 Next.js and login](docs/lessons/62-nextjs-and-login.md) |
 | `/uploads` and `/uploads/[id]`: upload, wait, review, confirm | ✅ works | [63 Upload and review](docs/lessons/63-upload-and-review.md) |
-| `/doctors`, `/doctors/[id]`, `/appointments`: find a doctor, free times, book, cancel; `lib/fhir.ts` unpacks Bundles | 📝 written, **not run yet** | [64 Booking](docs/lessons/64-booking-appointments.md) |
+| `/doctors`, `/doctors/[id]`, `/appointments`: find a doctor, free times, book, cancel; `lib/fhir.ts` unpacks Bundles | ✅ works | [64 Booking](docs/lessons/64-booking-appointments.md) |
+| `GET /api/uploads` (own list); `/dashboard`, `/prescriptions`, `/results`, `/results/[code]` with a hand-written SVG chart (`components/trend-chart.tsx`) | 📝 written, types and lint clean, **tests and pages not run yet** | [65 Results and charts](docs/lessons/65-results-and-charts.md) |
 
 ## 3. What's NOT done yet
 
@@ -147,9 +148,9 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 Farhan wants **two or three parts per session, built in one go**, and **runs all commands**. They know Next.js well: explain less there.
 
-- Lesson 65: dashboard, prescriptions and results, with charts for trends.
+- Lesson 66: profile page (read and update own Patient).
+- Then the practitioner pages: today's appointments, patient view, record encounter / prescription / result.
 - `apps/web` has no automated tests yet. Decide: Playwright for the main flows?
-- There is no `GET /api/uploads` (list), so a patient who closes the tab loses the link to an upload.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
 - A patient can book two doctors at the same time.

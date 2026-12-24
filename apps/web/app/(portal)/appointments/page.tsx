@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { addDays, formatDayWithName, formatTime, today } from '@/lib/dates';
-import { doctorIdOf, doctorNamesOf, searchFhir } from '@/lib/fhir';
+import { doctorIdOf, doctorNames, searchFhir } from '@/lib/fhir';
 import { requireRole } from '@/lib/user';
 import { CancelButton } from './cancel-button';
 
@@ -38,7 +38,7 @@ export default async function AppointmentsPage() {
   const others = lastYear.resources
     .filter(({ id }) => !comingIds.has(id))
     .reverse();
-  const names = await doctorNamesOf([...coming, ...others]);
+  const names = await doctorNames([...coming, ...others].map(doctorIdOf));
   const nameFor = (a: Appointment) =>
     names.get(doctorIdOf(a) ?? '') ?? 'Unknown doctor';
 
@@ -106,9 +106,7 @@ function AppointmentCard({
           {formatDayWithName(start)}, {formatTime(start)}–{formatTime(end)}
         </p>
         <p>{doctor}</p>
-        {description && (
-          <p className="text-sm text-slate-600">{description}</p>
-        )}
+        {description && <p className="text-sm text-slate-600">{description}</p>}
       </div>
       {children}
     </li>

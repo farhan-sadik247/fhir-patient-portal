@@ -118,6 +118,7 @@ Use this to revise before interviews.
 | 2026-12-24 | BFF: the token in an httpOnly cookie, the browser talks only to Next.js | | `apps/web/lib/session.ts`, `lib/api.ts` | (Next.js) |
 | 2026-12-24 | Polling a background job with `router.refresh()` | | `apps/web/app/(portal)/uploads/[id]/refresh-while-waiting.tsx` | (Next.js) |
 | 2026-12-24 | Being a client of our own FHIR API: Bundles, `_id=a,b` instead of N+1, 409 for stale data | | `apps/web/lib/fhir.ts`, `app/(portal)/appointments/actions.ts` | (Next.js) |
+| 2026-12-24 | Chart in plain SVG: a scale from value to pixel; grouping results by LOINC code; the page works without FastAPI | | `apps/web/components/trend-chart.tsx`, `lib/chart.ts`, `app/(portal)/results/` | (Next.js) |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

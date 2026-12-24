@@ -90,6 +90,7 @@ Extra (non-FHIR helper):
 | Method | Path | Who | Description |
 |---|---|---|---|
 | POST | `/api/uploads/lab-report` | P | multipart `file` (PDF with text, max 5 MB; no photos yet) and `sampleDate` (YYYY-MM-DD, not in the future). **202** with the upload, status `pending`. **400** no file or bad date, **413** too large, **415** not a PDF. |
+| GET | `/api/uploads` | P (own) | The last 50 uploads, newest first: `id`, `status`, `sampleDate`, `createdAt`. |
 | GET | `/api/uploads/:id` | P (own) | `status`, `error`, `sampleDate`, `unmatched` lines and the linked Observations. **404** also for someone else's. |
 | POST | `/api/uploads/:id/confirm` | P (own) | Body `{ "observationIds": [...] }`: these become `final`, the others `cancelled`, the upload `confirmed`. **400** an id of something else, **404** not yours, **409** nothing to confirm (any more). |
 | GET | `/api/insights/trends?code=1558-6` | P (own), D, A | Trend summary from FastAPI, `final` results only. D and A must add `patient=<id>`. Blood pressure: `8480-6` or `8462-4`. **503** if FastAPI is down. |

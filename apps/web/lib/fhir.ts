@@ -30,22 +30,31 @@ export function doctorName(doctor?: Practitioner): string {
   );
 }
 
-/** The id in "Practitioner/<id>" among the participants. */
+/** ('Practitioner/123', 'Practitioner') → '123' */
+export function idIn(
+  reference: string | undefined,
+  type: string,
+): string | undefined {
+  return reference?.startsWith(`${type}/`)
+    ? reference.slice(type.length + 1)
+    : undefined;
+}
+
+/** The doctor among the participants of an appointment. */
 export function doctorIdOf(appointment: Appointment): string | undefined {
   return appointment.participant
-    .map(({ actor }) => actor?.reference)
-    .find((reference) => reference?.startsWith('Practitioner/'))
-    ?.split('/')[1];
+    .map(({ actor }) => idIn(actor?.reference, 'Practitioner'))
+    .find((id) => id !== undefined);
 }
 
 /**
- * The names of the doctors in these appointments, by id. An appointment has
- * only the doctor's id. One request for all, not one for each appointment.
+ * The names of these doctors, by id. Appointments and prescriptions have only
+ * the id. One request for all, not one for each.
  */
-export async function doctorNamesOf(
-  appointments: Appointment[],
+export async function doctorNames(
+  doctorIds: (string | undefined)[],
 ): Promise<Map<string, string>> {
-  const ids = new Set(appointments.flatMap((a) => doctorIdOf(a) ?? []));
+  const ids = new Set(doctorIds.filter((id) => id !== undefined));
   if (ids.size === 0) {
     return new Map();
   }

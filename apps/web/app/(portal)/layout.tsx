@@ -8,9 +8,11 @@ import type { User } from '@/lib/types';
 const MENU: Record<User['role'], { href: string; label: string }[]> = {
   patient: [
     { href: '/dashboard', label: 'Dashboard' },
-    { href: '/doctors', label: 'Find a doctor' },
-    { href: '/appointments', label: 'My appointments' },
-    { href: '/uploads', label: 'Upload a report' },
+    { href: '/doctors', label: 'Doctors' },
+    { href: '/appointments', label: 'Appointments' },
+    { href: '/prescriptions', label: 'Prescriptions' },
+    { href: '/results', label: 'Results' },
+    { href: '/uploads', label: 'Lab reports' },
   ],
   practitioner: [{ href: '/dashboard', label: 'Dashboard' }],
   admin: [{ href: '/dashboard', label: 'Dashboard' }],
