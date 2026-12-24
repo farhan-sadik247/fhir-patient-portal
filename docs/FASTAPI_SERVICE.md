@@ -19,27 +19,30 @@ services/insights/
 ├── app/
 │   ├── main.py              # FastAPI app, routers, API-key dependency
 │   ├── config.py            # pydantic-settings
+│   ├── security.py          # X-API-Key check
 │   ├── routers/
 │   │   ├── parse.py
-│   │   └── insights.py
+│   │   └── insights.py      # later
 │   ├── parsing/
-│   │   ├── extract_text.py  # pdf → text (pdfplumber), image → text (OCR)
+│   │   ├── extract_text.py  # pdf → text (pdfplumber); image → text (OCR) later
 │   │   ├── lab_values.py    # find test names, values, units, ranges
-│   │   └── loinc_map.py     # test name aliases → LOINC code
-│   ├── insights/
+│   │   ├── loinc_map.py     # test name aliases → LOINC code and unit
+│   │   └── drafts.py        # values → FHIR Observation drafts
+│   ├── insights/            # later
 │   │   └── trends.py
 │   └── schemas.py           # pydantic models (Observation draft, etc.)
 ├── tests/
-├── requirements.txt
-└── Dockerfile
+├── requirements.txt         # to run
+├── requirements-dev.txt     # to run and test
+└── Dockerfile               # later
 ```
 
 ## Endpoints
 
-All require header `X-API-Key: <INSIGHTS_API_KEY>`.
+All except `/health` require header `X-API-Key: <INSIGHTS_API_KEY>` (**401** otherwise).
 
 ### `POST /parse/lab-report`
-Request: `multipart/form-data` with `file` and `patientId`.
+Request: `multipart/form-data` with `file` (a PDF with text, max 5 MB and 20 pages) and `patientId` (UUID).
 
 Response:
 ```json
@@ -49,17 +52,22 @@ Response:
       "resourceType": "Observation",
       "status": "preliminary",
       "category": [{ "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "laboratory" }] }],
-      "code": { "coding": [{ "system": "http://loinc.org", "code": "1558-6" }], "text": "Fasting Blood Sugar" },
+      "code": { "coding": [{ "system": "http://loinc.org", "code": "1558-6", "display": "Fasting glucose [Mass/volume] in Serum or Plasma" }], "text": "Fasting Blood Sugar" },
       "subject": { "reference": "Patient/<patientId>" },
       "effectiveDateTime": "2026-12-18",
       "valueQuantity": { "value": 108, "unit": "mg/dL" },
-      "referenceRange": [{ "low": { "value": 70 }, "high": { "value": 100 } }]
+      "referenceRange": [{ "low": { "value": 70, "unit": "mg/dL" }, "high": { "value": 100, "unit": "mg/dL" } }]
     }
   ],
   "unmatched": ["Some line we could not map"],
-  "confidence": 0.82
+  "confidence": 0.5
 }
 ```
+
+- `effectiveDateTime` is only the **day** of collection, and is left out if the report doesn't clearly say it. `POST /fhir/Observation` wants a time and a zone, so NestJS must complete it before saving.
+- `unmatched`: lines that look like a result but could not be read safely.
+- `confidence`: the share of result lines that could be read (0 to 1), not the chance that the values are right.
+- Errors: **413** too large, **415** not a PDF, **422** damaged, locked, too many pages or no text (a scan). Trying again doesn't help.
 
 ### `POST /insights/trends`
 Request: `{ "code": "1558-6", "observations": [ ...FHIR Observations... ] }`
@@ -100,10 +108,15 @@ pydantic
 pydantic-settings
 python-multipart
 pdfplumber
+
+# tests only (requirements-dev.txt)
+pytest
+httpx2
+fpdf2
+
+# later, for OCR
 pytesseract
 pillow
-pytest
-httpx
 ```
 
 ## Testing

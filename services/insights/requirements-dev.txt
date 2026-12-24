@@ -1,0 +1,7 @@
+# Everything in requirements.txt, plus what only the tests need.
+-r requirements.txt
+pytest==9.2.0
+# FastAPI's TestClient is built on httpx2 (the successor of httpx).
+httpx2==2.18.2
+# Makes the fake PDF reports.
+fpdf2==2.9.0

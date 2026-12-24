@@ -1,0 +1,12 @@
+FAKE DIAGNOSTIC CENTRE (test data, not a real person)
+Patient: Test Patient    Age/Sex: 45 Years / F
+Date of birth: 01/01/1981
+Sample collected on: 18/12/2026 09:30
+Report date: 19/12/2026
+
+Test                   Result   Unit     Reference range
+Fasting Blood Sugar    108      mg/dL    70 - 100
+Haemoglobin (Hb)       12.4     g/dL     12.0 - 15.5
+HbA1c                  5.9      %        4.0 - 5.6
+
+This report is only for testing.

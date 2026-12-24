@@ -104,4 +104,4 @@ Each phase lists the **NestJS concepts** it teaches, so learning stays on track.
 
 ## Current phase
 
-**Phase 5** (FastAPI service): not started; next step: `services/insights` skeleton with `/health` and an API key (Lesson 56). Phase 4 is done (Lessons 40–55).
+**Phase 5** (FastAPI service): Lessons 56–57 (skeleton and parser) are written, to be ticked when the tests pass; next step: upload endpoint and `UploadJob` (Lesson 58). Phase 4 is done (Lessons 40–55).

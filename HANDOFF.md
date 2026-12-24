@@ -1,8 +1,8 @@
 # Handoff: where we stopped
 
-**Last session:** 2026-12-23
-**Current phase:** Phase 4 (Prescriptions, Results and Reminders). Phase 3 is done.
-**Next step:** Phase 5, Lesson 56 (section 4). Phase 4 is done
+**Last session:** 2026-12-24
+**Current phase:** Phase 5 (FastAPI service). Phase 4 is done and its tests pass.
+**Next step:** run the tests of Lessons 56–57 if not done yet, then Lesson 58 (section 4)
 **Lesson links:** `docs/lessons/` is private (git-ignored since 2026-12-23), so links to it only work on Farhan's computer.
 
 Read this first, then say to Claude: **"/next-step"** (or "continue from HANDOFF.md").
@@ -95,6 +95,8 @@ End of day: `docker compose down` (keeps your data).
 | BullMQ `reminders` queue; the cron job calls `queueDue()` of both reminder services; job ids prevent duplicates; tests use Redis prefix `test`, the app `portal` | ✅ committed | [53 Queue](docs/lessons/53-queue.md) |
 | `ReminderProcessor` → `send()`: claim, `Notifier` (log line), claim given back on failure; 3 attempts; worker off in tests | ✅ committed | [54 Processor](docs/lessons/54-processor-and-retries.md) |
 | Appointment reminders 24 h and 1 h before: `AppointmentReminder` holds only sent ones; index `[status, start]`. Migration `add_appointment_reminder` is made by Farhan. **Last part of Phase 4** | ✅ committed | [55 Appointment reminders](docs/lessons/55-appointment-reminders.md) |
+| `services/insights`: FastAPI app, `/health`, `X-API-Key` check, settings checked at startup | 📝 written, **tests not run yet** | [56 FastAPI skeleton](docs/lessons/56-fastapi-skeleton.md) |
+| `POST /parse/lab-report`: text PDF → `preliminary` Observation drafts for 8 tests; unclear lines go to `unmatched` | 📝 written, **tests not run yet** | [57 Parsing](docs/lessons/57-parsing-lab-reports.md) |
 
 ## 3. What's NOT done yet
 
@@ -102,7 +104,7 @@ End of day: `docker compose down` (keeps your data).
 
 Since 2026-12-18: **one commit and push after each lesson** (Farhan runs the commands). Check with `git status`.
 
-**Everything up to Lesson 55 is committed; Phase 4 is done.** Farhan runs the commands (since 2026-12-23) and committed 53–55 without reporting test results, so run `npm test` and `npm run test:e2e` once before building on it. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17. The `MedicationRequest` and `Observation` tables get 6 and 8 rows from the next `npm run seed`.
+**Everything up to Lesson 55 is committed; Phase 4 is done** (Farhan ran all tests and the seed on 2026-12-24: all passed). Lessons 56–57 are uncommitted and unchecked until Farhan reports the `pytest` output; then tick "skeleton", "rule-based parsing" and "pytest" in the roadmap. The local database holds the 14 seed users with 9 appointments and 4 visits (seeded 2026-12-22), plus 1 account and 4 patients Farhan made by hand on 2026-12-17.
 
 ### Access to patients
 
@@ -136,9 +138,9 @@ The old gap (practitioners could read every patient) was closed in Lesson 37. Wh
 
 Farhan wants **two or three parts per session, built in one go**, and **runs all commands**. FastAPI is new to them.
 
-- Lesson 56: FastAPI project in `services/insights` with `GET /health` and an API key check (`docs/FASTAPI_SERVICE.md`).
-- Lesson 57: `POST /parse/lab-report`: PDF text → FHIR `Observation` drafts, with pytest.
 - Lesson 58: upload endpoint in NestJS (Multer) and the `UploadJob` table.
+- Then: the `lab-report` queue and a processor that calls FastAPI. Don't retry a 4xx. `INSIGHTS_URL` and `INSIGHTS_API_KEY` go into `apps/api/.env`.
+- The drafts have only a day (or no date) in `effectiveDateTime`; `observationSchema` wants a time and a zone. Decide this when saving them.
 - The patient confirming a `preliminary` result belongs to the uploads in Phase 5.
 
 **Open questions (nothing is wrong, but decide before the frontend):**
@@ -149,6 +151,8 @@ Farhan wants **two or three parts per session, built in one go**, and **runs all
 
 | Decision | Where recorded |
 |---|---|
+| Parser: **fewer, but correct**. The whole line must be understood, units are never converted, only a collection date counts (day first); everything else goes to `unmatched` | [Lesson 57](docs/lessons/57-parsing-lab-reports.md) |
+| Python **3.12** in `.venv`, exact versions; text PDFs only (no OCR yet) | [Lesson 56](docs/lessons/56-fastapi-skeleton.md) |
 | Appointment reminders are **calculated by the cron job**, not scheduled at booking: cancelling and moving need no extra code. Booked less than 24 h ahead: the 24 h reminder is still sent if it is under 1 hour late | [Lesson 55](docs/lessons/55-appointment-reminders.md) |
 | Jobs in Redis hold only ids and times, no names or medicines; a failed send gives the claim back and is tried 3 times | [Lesson 54](docs/lessons/54-processor-and-retries.md) |
 | Reminders: claimed **before** sending (a lost one is better than a double dose), never sent more than 1 hour late, no names or medicines in logs, cron off in tests (shared database) | [Lesson 52](docs/lessons/52-cron-job.md) |
@@ -198,6 +202,8 @@ Farhan wants **two or three parts per session, built in one go**, and **runs all
 
 ## 6. Gotchas to remember
 
+- **Run `npm`/`npx` in `apps/api`, not the root.** If `npx` offers to install `prisma`, answer n: wrong folder.
+- **Python:** activate `.venv` in every new terminal (`source .venv/Scripts/activate` in Git Bash). FastAPI's `TestClient` needs `httpx2`, not `httpx`.
 - **npm 10 crashes** when adding packages to this project (`Cannot read properties of null (reading 'edgesOut')`). Use `npx npm@11 install <pkg>` (that's what we did for `@nestjs/config`, `zod` and Prisma), or upgrade once with `npm install -g npm@11`.
 - **Prisma 7, not 6.** Tutorials with `url = env("DATABASE_URL")` in `schema.prisma` or `prisma-client-js` are old. Ours: URL in `prisma.config.ts` + driver adapter. After editing `schema.prisma`, run `npx prisma generate`.
 - **Don't run `npm install prisma@latest`.** `latest` is currently an 8.0 release candidate. Upgrade all three Prisma packages together, on purpose.

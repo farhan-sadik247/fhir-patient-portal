@@ -1,0 +1,10 @@
+FAKE LAB LIMITED (test data, not a real person)
+Name: Second Tester
+Collection date: 05-Nov-2026
+
+LIPID PROFILE
+Total Cholesterol: 210 H mg/dL (Ref: < 200)
+HDL Cholesterol: 45 mg/dL (Ref: > 40)
+Triglycerides: 160 mg/dL (up to 150)
+Cholesterol / HDL ratio 4.7
+LDL Cholesterol: 133 mg/dL (Ref: < 130)

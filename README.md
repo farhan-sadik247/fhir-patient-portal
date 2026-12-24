@@ -49,8 +49,11 @@ npm run dev              # http://localhost:3000
 
 # 4. Insights service (from Phase 5)
 cd ../../services/insights
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+python3.12 -m venv .venv                 # Windows: py -3.12 -m venv .venv
+source .venv/bin/activate                # Windows: .venv\Scripts\activate (Git Bash: source .venv/Scripts/activate)
+pip install -r requirements-dev.txt      # requirements.txt is enough without the tests
+cp .env.example .env                     # then set INSIGHTS_API_KEY
+pytest
 uvicorn app.main:app --reload --port 8000
 ```
 

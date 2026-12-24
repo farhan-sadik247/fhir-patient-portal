@@ -1,0 +1,7 @@
+# What the service needs to run. Exact versions, so every install is the same.
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-multipart==0.0.37
+pdfplumber==0.11.11

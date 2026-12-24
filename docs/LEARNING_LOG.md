@@ -109,6 +109,8 @@ Use this to revise before interviews.
 | 2026-12-23 | Queue and producer (`@nestjs/bullmq`, `@InjectQueue`, `jobId` against duplicates) | | `apps/api/src/reminders/reminders.service.ts` | A list of actions waiting for an effect |
 | 2026-12-23 | Processor / worker (`@Processor`, `WorkerHost`), retries with backoff, giving a claim back | | `apps/api/src/reminders/reminder.processor.ts` | RxJS `retry({ count, delay })` |
 | 2026-12-23 | Calculate instead of store; composite primary key as the claim | | `apps/api/src/reminders/appointment-reminders.service.ts` | `computed()` instead of a second signal |
+| 2026-12-24 | FastAPI app, dependency as a guard (`Depends`), Pydantic settings, virtual environment | | `services/insights/app/main.py`, `security.py`, `config.py` | Route handlers + Zod; `node_modules` |
+| 2026-12-24 | File upload checks, `def` vs `async def`, strict parsing (`fullmatch`) | | `services/insights/app/routers/parse.py`, `parsing/lab_values.py` | `FormData`; blocking the event loop |
 | | Pipe | | | Pipes, but for validating/transforming input |
 | | Guard | | | Route guards (`CanActivate`) |
 | | Custom decorator | | | |

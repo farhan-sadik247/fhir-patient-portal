@@ -224,7 +224,9 @@ Blood pressure uses `component` instead of `valueQuantity`, with exactly one sys
 
 **Search params:** `_id`, `patient`, `category`, `code` (LOINC: `1558-6` or `http://loinc.org|1558-6`; not the codes inside `component`), `date`, `status`.
 
-## LOINC codes used in seed data
+## LOINC codes
+
+The seed data uses the first five. The lab-report parser (`services/insights/app/parsing/loinc_map.py`) knows all except blood pressure.
 
 | Test | LOINC | Unit |
 |---|---|---|
@@ -233,6 +235,12 @@ Blood pressure uses `component` instead of `valueQuantity`, with exactly one sys
 | Blood pressure panel | 85354-9 | (components) |
 | Systolic BP | 8480-6 | mmHg |
 | Diastolic BP | 8462-4 | mmHg |
+| Hemoglobin A1c | 4548-4 | % |
+| Total cholesterol | 2093-3 | mg/dL |
+| HDL cholesterol | 2085-9 | mg/dL |
+| Triglycerides | 2571-8 | mg/dL |
+| Creatinine (serum) | 2160-0 | mg/dL |
+| TSH | 3016-3 | mIU/L |
 
 Add more only after checking the code on https://loinc.org.
 
