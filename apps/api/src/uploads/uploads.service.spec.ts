@@ -60,6 +60,7 @@ describe('UploadsService', () => {
       create: vi.fn(),
       deleteMany: vi.fn(),
       findFirst: vi.fn(),
+      findMany: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
@@ -128,6 +129,20 @@ describe('UploadsService', () => {
         service.create(PDF, '2026-12-18', { ...patient, patientId: null }),
       ).rejects.toThrow(ForbiddenException);
       expect(storage.save).not.toHaveBeenCalled();
+    });
+  });
+
+  it('findAllOwn: only your own, with the day as text', async () => {
+    const { id, status, sampleDate, createdAt } = row;
+    prisma.uploadJob.findMany.mockResolvedValue([
+      { id, status, sampleDate, createdAt },
+    ]);
+
+    await expect(service.findAllOwn(patient)).resolves.toEqual([
+      { id, status, sampleDate: '2026-12-18', createdAt },
+    ]);
+    expect(prisma.uploadJob.findMany.mock.calls[0][0].where).toEqual({
+      patientId: PATIENT_ID,
     });
   });
 

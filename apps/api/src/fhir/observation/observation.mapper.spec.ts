@@ -85,6 +85,7 @@ it('toFhirObservation adds id and meta from the columns', () => {
     id: ID,
     versionId: 3,
     lastUpdated,
+    uploadJobId: null,
   };
   expect(toFhirObservation(row)).toEqual({
     ...observation,

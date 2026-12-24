@@ -194,6 +194,23 @@ describe('Uploads (e2e)', () => {
     expect(final.body.total).toBe(1);
   });
 
+  it('lists only your own uploads, newest first', async () => {
+    const first = (await upload(asRahim).expect(202)).body.id as string;
+    const second = (await upload(asRahim).expect(202)).body.id as string;
+    await upload(asAyesha).expect(202);
+
+    const { body } = await asRahim.get('/api/uploads').expect(200);
+    expect((body as { id: string }[]).map(({ id }) => id)).toEqual([
+      second,
+      first,
+    ]);
+    expect(body[0]).toMatchObject({
+      status: 'pending',
+      sampleDate: '2026-12-01',
+    });
+    expect(body[0]).not.toHaveProperty('observations');
+  });
+
   it("someone else's upload is a 404", async () => {
     const { body } = await upload(asRahim).expect(202);
     await asAyesha.get(`/api/uploads/${body.id}`).expect(404);

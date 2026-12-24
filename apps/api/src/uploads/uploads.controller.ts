@@ -29,7 +29,11 @@ import {
   confirmSchema,
   uploadSchema,
 } from './upload.schema.js';
-import { type UploadResponse, UploadsService } from './uploads.service.js';
+import {
+  type UploadResponse,
+  type UploadSummary,
+  UploadsService,
+} from './uploads.service.js';
 
 /** The FastAPI service has the same limit. */
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -89,6 +93,16 @@ export class UploadsController {
     @CurrentUser() user: AuthUser,
   ): Promise<UploadResponse> {
     return this.uploadsService.create(pdf, sampleDate, user);
+  }
+
+  /** GET /api/uploads → 200 with a list, maybe an empty one. */
+  @ApiOperation({ summary: 'Your last 50 uploads, newest first' })
+  @ApiResponse({ status: 200, description: 'Without the results' })
+  @ApiResponse({ status: 401, description: 'Missing or invalid token' })
+  @ApiResponse({ status: 403, description: 'Not a patient' })
+  @Get()
+  findAll(@CurrentUser() user: AuthUser): Promise<UploadSummary[]> {
+    return this.uploadsService.findAllOwn(user);
   }
 
   /** GET /api/uploads/:id → 200, or 404 (also for someone else's). */

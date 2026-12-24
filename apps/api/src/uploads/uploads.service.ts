@@ -42,6 +42,15 @@ export interface UploadResponse {
   observations: FhirObservation[];
 }
 
+/** One line in the list of uploads. */
+export type UploadSummary = Pick<
+  UploadResponse,
+  'id' | 'status' | 'sampleDate' | 'createdAt'
+>;
+
+/** The list shows only the newest ones. */
+const LIST_LIMIT = 50;
+
 /** Still being worked on. Anything else is an end result. */
 const OPEN: UploadStatus[] = ['pending', 'processing'];
 
@@ -84,6 +93,17 @@ export class UploadsService {
       await this.prisma.uploadJob.deleteMany({ where: { id } });
       throw error;
     }
+  }
+
+  /** Your own uploads, newest first, without the results. */
+  async findAllOwn(user: AuthUser): Promise<UploadSummary[]> {
+    const rows = await this.prisma.uploadJob.findMany({
+      where: { patientId: ownPatientId(user) },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      take: LIST_LIMIT,
+      select: { id: true, status: true, sampleDate: true, createdAt: true },
+    });
+    return rows.map((row) => ({ ...row, sampleDate: toDay(row.sampleDate) }));
   }
 
   /** Someone else's upload gives the same 404 as an unknown id. */
